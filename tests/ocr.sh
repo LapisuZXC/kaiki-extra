@@ -1,0 +1,55 @@
+#!/bin/bash
+# Runs the OCR script of the jp pack with the real tesseract and jq, on pictures
+# instead of the screen, in an empty home. Needs tesseract-data-jpn and
+# tesseract-data-jpn_vert.
+set -u
+here=$(cd "$(dirname "$0")" && pwd)
+script=$here/../packs/jp/config/kaiki-ocr/ocr.sh
+tmp=$(mktemp -d); bar=; trap '[ -n "$bar" ] && kill -- -"$bar"; rm -rf "$tmp"' EXIT
+mkdir -p "$tmp/bin"
+fake() { printf '#!/bin/sh\n%s\n' "$2" >"$tmp/bin/$1"; chmod +x "$tmp/bin/$1"; }
+fake slurp '[ -n "${CANCEL:-}" ] && exit 1; echo "0,0 10x10"'
+fake grim 'cat "$PICTURE"'
+fake wl-copy "cat >$tmp/clip"
+fake notify-send "shift 4; printf '%s' \"\$1\" >$tmp/said"
+fake kaiki "cat $tmp/settings"
+export PATH=$tmp/bin:$PATH HOME=$tmp XDG_STATE_HOME=$tmp/state
+unset KAIKI_PLUGIN_SETTINGS
+history=$tmp/state/kaiki-ocr/history.jsonl
+fails=0
+is() { if [ "$2" = "$3" ]; then echo "ok   $1"; else echo "FAIL $1: got '$2', want '$3'"; fails=$((fails + 1)); fi; }
+set_to() { printf '{"language":"jpn","vertical":%s,"history":%s}' "$1" "$2" >"$tmp/settings"; }
+
+text=何をしているんだ早く逃げろ
+set_to false 10
+PICTURE=$here/lines.png sh "$script" read
+is "lines" "$(cat "$tmp/clip")" "$text"
+PICTURE=$here/columns.png sh "$script" read other
+is "columns with SHIFT" "$(cat "$tmp/clip")" "$text"
+set_to true 10
+PICTURE=$here/columns.png sh "$script" read
+is "columns as the usual direction" "$(cat "$tmp/clip")" "$text"
+is "the notification" "$(cat "$tmp/said")" "$text"
+is "the history" "$(jq -r .text "$history" | sort -u)" "$text"
+is "only the user reads it" "$(stat -c %a "$history")" 600
+
+set_to false 10
+PICTURE=$here/markup.png sh "$script" read
+case $(cat "$tmp/said") in *'<'*) is "markup in a notification" "$(cat "$tmp/said")" "no <" ;; *) is "markup in a notification" ok ok ;; esac
+
+echo keep >"$tmp/clip"
+CANCEL=1 sh "$script" read
+is "a cancelled selection" "$(cat "$tmp/clip")" keep
+
+# In a group of its own, as KaikiDE runs it.
+setsid sh "$script" follow >"$tmp/bar" 2>/dev/null &
+bar=$!
+sleep 0.5
+for _ in $(seq 12); do PICTURE=$here/lines.png sh "$script" read & reads="${reads:-} $!"; done; wait $reads
+PICTURE=$here/lines.png sh "$script" read
+sleep 1.5
+is "the history keeps ten" "$(wc -l <"$history")" 10
+is "the bar" "$(tail -n 1 "$tmp/bar" | jq -r '.text + "|" + .tooltip')" "何をしているんだ早く逃げ…|$text"
+sh "$script" clear; sleep 1.5
+is "the bar after a clear" "$(tail -n 1 "$tmp/bar" | jq -r '.text + "|"')" "|"
+exit "$fails"

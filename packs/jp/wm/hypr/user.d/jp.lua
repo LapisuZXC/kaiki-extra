@@ -18,22 +18,12 @@ hl.on("hyprland.start", function()
 	hl.exec_cmd("if command -v fcitx5 >/dev/null 2>&1; then fcitx5 -d; else " .. missing("fcitx5") .. "; fi")
 end)
 
--- One shell line per mode, as keybinds/screenshots.lua does it. A cancelled
--- selection or an empty result leaves the clipboard alone and says so.
--- Japanese has no spaces between words, so the spaces and line breaks that
--- tesseract puts between glyphs and lines are dropped.
--- The clipboard gets the text as recognized. The notification gets it with
--- & < > escaped: a notification body is markup, and text read off the screen
--- (a web page, a chat) must not become links or images in the notification.
-local function ocr(lang, psm)
-	return "tesseract --list-langs 2>/dev/null | grep -qx " .. lang .. " || { "
-		.. missing("tesseract with tesseract-data-" .. lang) .. "; exit 0; }; "
-		.. [[g="$(slurp)" || { notify-send -a kaiki "OCR" "Cancelled, clipboard unchanged"; exit 0; }; ]]
-		.. [[t="$(grim -g "$g" - | tesseract - - -l ]] .. lang .. " --psm " .. psm .. [[ 2>/dev/null | tr -d ' \t\r\n\f')"; ]]
-		.. [[if [ -n "$t" ]; then printf %s "$t" | wl-copy --type text/plain; ]]
-		.. [[notify-send -a kaiki -- "OCR" "$(printf %s "$t" | sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g')"; ]]
-		.. [[else notify-send -a kaiki "OCR" "No text recognized, clipboard unchanged"; fi]]
+-- The script comes with the pack, and the screen-ocr plugin shows what it read.
+-- SUPER + J reads in the direction set there, with SHIFT in the other one.
+local function ocr(args)
+	return [[sh "${XDG_CONFIG_HOME:-$HOME/.config}/kaiki-ocr/ocr.sh" read]] .. args
 end
 
-hl.bind("SUPER + J", hl.dsp.exec_cmd(ocr("jpn", 6)), { description = "[Japanese:日本] OCR area (horizontal text)" })
-hl.bind("SUPER + SHIFT + J", hl.dsp.exec_cmd(ocr("jpn_vert", 5)), { description = "[Japanese:日本] OCR area (vertical text)" })
+hl.bind("SUPER + J", hl.dsp.exec_cmd(ocr("")), { description = "[Japanese:日本] OCR area" })
+hl.bind("SUPER + SHIFT + J", hl.dsp.exec_cmd(ocr(" other")), { description = "[Japanese:日本] OCR area (other direction, vertical text)" })
+hl.bind("SUPER + CTRL + J", hl.dsp.exec_cmd("kaiki ui plugin:screen-ocr"), { description = "[Japanese:日本] OCR history" })

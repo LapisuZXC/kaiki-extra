@@ -1,7 +1,7 @@
 # kaiki-jp: Japanese input, fonts, screen OCR and readers
 
-An add-on pack for [KaikiDE](https://github.com/LapisuZXC/KaikiDE) 0.3 or newer
-(pack format version 2).
+An add-on pack for [KaikiDE](https://github.com/LapisuZXC/KaikiDE) newer than 0.4.0
+(pack format version 2, a plugin with `api: 2`).
 
 ```sh
 kaiki pack apply --pack=jp https://github.com/LapisuZXC/kaiki-extra
@@ -14,7 +14,9 @@ only see the plan.
 
 | Part | File | Result |
 |---|---|---|
-| Hyprland | `wm/hypr/user.d/jp.lua` → `~/.config/hypr/user.d/jp.lua` | `XMODIFIERS=@im=fcitx`, `QT_IM_MODULE=fcitx`; `fcitx5 -d` at session start; two OCR binds |
+| Hyprland | `wm/hypr/user.d/jp.lua` → `~/.config/hypr/user.d/jp.lua` | `XMODIFIERS=@im=fcitx`, `QT_IM_MODULE=fcitx`; `fcitx5 -d` at session start; three OCR binds |
+| Plugin | `plugins/screen-ocr/` → `~/.config/kaiki/plugins/screen-ocr/` | the last text on the bar, a window with the earlier ones, settings |
+| OCR script | `config/kaiki-ocr/ocr.sh` → `~/.config/kaiki-ocr/ocr.sh` | what the binds and the plugin run |
 | fcitx5 starter | `config/fcitx5/{profile,config}` → `~/.config/fcitx5/` | one group with `keyboard-us` and `mozc`; `Ctrl + Space` switches between them |
 | Packages | `packages/pkg_user.lst`, `packages/pkg_aur.lst` | listed with the command to install them; KaikiDE never installs packages itself |
 
@@ -28,6 +30,7 @@ protocol, as fcitx5 recommends.
 | `extra` (`packages/pkg_user.lst`) | `fcitx5-im` (a group: `fcitx5`, `fcitx5-configtool`, `fcitx5-gtk`, `fcitx5-qt`), `fcitx5-mozc` | input |
 | `extra` (`packages/pkg_user.lst`) | `noto-fonts-cjk` | fonts |
 | `extra` (`packages/pkg_user.lst`) | `tesseract`, `tesseract-data-jpn`, `tesseract-data-jpn_vert` | screen OCR |
+| `extra` (`packages/pkg_user.lst`) | `jq` | the OCR history and settings |
 | `extra` (`packages/pkg_user.lst`) | `foliate` | e-books |
 | AUR (`packages/pkg_aur.lst`) | `mcomix` | manga and comics |
 | KaikiDE's base, already installed | `grim`, `slurp`, `wl-clipboard`, `libnotify` (`notify-send`) | used by the OCR binds |
@@ -49,13 +52,29 @@ fcitx5 autostart raise a notification that names the missing program.
 | Keys | Action |
 |---|---|
 | `SUPER + J` | OCR a screen area, horizontal text (`tesseract -l jpn --psm 6`) |
-| `SUPER + SHIFT + J` | OCR a screen area, vertical text (`tesseract -l jpn_vert --psm 5`) |
+| `SUPER + SHIFT + J` | OCR a screen area in the other direction: vertical text (`tesseract -l jpn_vert --psm 5`) |
+| `SUPER + CTRL + J` | The window with what was read, also on a click on the bar cell |
 
 Select the area; the recognized text goes to the clipboard and into a
-notification, with spaces and line breaks removed. A cancelled selection or an
-empty result leaves the clipboard as it was. Both binds show in the keybind
-reference (`SUPER + /`) under "Japanese", with the mark 日本 in the Kaiki style
-(needs a KaikiDE newer than 0.4.0; an older one shows the heading as "Japanese:日本").
+notification, with the spaces and line breaks tesseract adds removed. A
+cancelled selection or an empty result leaves the clipboard as it was. The binds
+show in the keybind reference (`SUPER + /`) under "Japanese", with the mark 日本.
+
+### Screen OCR on the bar
+
+The cell 読 shows the last text, its tooltip the whole of it. In the window
+`Enter` or a click copies a text again. Settings → **Parts** → Screen OCR has:
+
+- **Language:** Japanese, or Japanese and English (needs `tesseract-data-eng`).
+- **Vertical text:** swaps the two directions, for manga and novels.
+- **Texts kept:** 10 to 200.
+
+The texts are kept in `~/.local/state/kaiki-ocr/history.jsonl`, readable only by
+you. **Clear** in the window empties it; removing the pack leaves it. Nothing is
+sent anywhere.
+
+`kaiki plugin disable screen-ocr` takes the cell, the window and its key away.
+`SUPER + J` keeps working: it runs the script itself.
 
 KaikiDE's default keybinds put "toggle split" on `SUPER + J`; this is being
 changed in the KaikiDE core. Until then, or if you have your own `SUPER + J`
