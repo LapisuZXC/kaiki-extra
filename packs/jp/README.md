@@ -17,7 +17,7 @@ only see the plan.
 | Hyprland | `wm/hypr/user.d/jp.lua` → `~/.config/hypr/user.d/jp.lua` | `XMODIFIERS=@im=fcitx`, `QT_IM_MODULE=fcitx`; `fcitx5 -d` at session start; three OCR binds |
 | Plugin | `plugins/screen-ocr/` → `~/.config/kaiki/plugins/screen-ocr/` | the last text on the bar, a window with the earlier ones, settings |
 | OCR script | `config/kaiki-ocr/ocr.sh` → `~/.config/kaiki-ocr/ocr.sh` | what the binds and the plugin run |
-| fcitx5 starter | `config/fcitx5/{profile,config}` → `~/.config/fcitx5/` | one group with `keyboard-us` and `mozc`; `Ctrl + Space` switches between them |
+| fcitx5 starter | `config/fcitx5/{profile,config}` → `~/.config/fcitx5/` | one group with `keyboard-us` and `mozc`; `SHIFT + ALT`, KaikiDE's key for all input languages, switches to Mozc and back; fcitx5's own `Ctrl + Space` is off |
 | Packages | `packages/pkg_user.lst`, `packages/pkg_aur.lst` | listed with the command to install them; KaikiDE never installs packages itself |
 
 `GTK_IM_MODULE` stays unset on purpose: GTK 3/4 apps use the Wayland text-input
