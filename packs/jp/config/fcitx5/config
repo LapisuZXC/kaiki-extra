@@ -1,2 +1,3 @@
-[Hotkey/TriggerKeys]
-0=Control+space
+# KaikiDE switches languages with SHIFT + ALT; fcitx5 has no key of its own.
+[Hotkey]
+TriggerKeys=
