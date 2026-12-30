@@ -19,6 +19,15 @@ prints the plan. A config directory that already holds your own files is skipped
 `kaiki pack disable <name>` switches an installed pack off, `kaiki pack remove
 <name>` takes it away.
 
+## Programs
+
+A pack carries no programs, so ours are packages of their own, built from this
+checkout with `makepkg -si`.
+
+| Program | What it does |
+|---|---|
+| [kaiki-reader](reader/README.md) | Light novels (`.epub`) in Firefox, with Jiten Reader and the colours of the theme |
+
 ## Dependencies
 
 KaikiDE never installs a pack's packages: it lists them with the command to copy.

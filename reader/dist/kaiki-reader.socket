@@ -1,0 +1,8 @@
+[Unit]
+Description=Address of the KaikiDE light novel reader
+
+[Socket]
+ListenStream=127.0.0.1:4747
+
+[Install]
+WantedBy=sockets.target

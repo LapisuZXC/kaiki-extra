@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Set up Jiten Reader</title>
+<link rel="stylesheet" href="/theme.css">
+<link rel="stylesheet" href="/shelf.css">
+<script src="/theme.js" defer></script>
+<script src="/shelf.js" defer></script>
+</head>
+<body><main>
+<h1>Set up Jiten Reader, once</h1>
+<p>Jiten Reader marks the words of a book and explains them. The text you see is sent to jiten.moe for that.</p>
+<ol>
+<li>Install the extension <a class="link" href="https://addons.mozilla.org/firefox/search/?q=jiten+reader" rel="noreferrer">Jiten Reader</a> in Firefox.</li>
+<li>Make an account at <a class="link" href="https://jiten.moe" rel="noreferrer">jiten.moe</a>, create an API key in its settings and paste it into the extension's settings.</li>
+<li>In the extension's settings, paste this into <b>Additional meta</b>:
+<pre id="rule">{{.Rule}}</pre>
+<button id="copy">Copy</button></li>
+<li>Reload an open book. The colours follow the KaikiDE theme by themselves.</li>
+</ol>
+<footer><a class="link" href="/">Shelf</a></footer>
+</main></body>
+</html>

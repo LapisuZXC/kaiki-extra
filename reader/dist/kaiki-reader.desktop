@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Kaiki Reader
+GenericName=Light novel reader
+Comment=Read Japanese light novels in Firefox
+Exec=kaiki-reader -- %f
+Icon=accessories-dictionary
+Terminal=false
+Categories=Office;Viewer;
+MimeType=application/epub+zip;

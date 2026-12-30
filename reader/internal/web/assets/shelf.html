@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Shelf</title>
+<link rel="stylesheet" href="/theme.css">
+<link rel="stylesheet" href="/shelf.css">
+<script src="/theme.js" defer></script>
+<script src="/shelf.js" defer></script>
+</head>
+<body><main>
+{{with .Last}}<h1 data-t="Continue"></h1>
+<a class="book last" href="/b/{{.ID}}" aria-label="{{.Title}}"><b data-t="{{.Title}}"></b><small data-t="{{.Author}}"></small><em data-t="{{index $.Percent .ID}} %"></em></a>{{end}}
+{{range $s := .Series}}<h2 data-t="{{$s}}"></h2>
+<ul>{{range in $s $.Books}}<li>{{if .Err}}<div class="book bad"><b data-t="{{.Title}}"></b><small data-t="{{.Err}}"></small></div>{{else}}<a class="book" href="/b/{{.ID}}" aria-label="{{.Title}}"><b data-t="{{.Title}}"></b><small data-t="{{.Author}}"></small><em data-t="{{with index $.Percent .ID}}{{.}} %{{end}}"></em></a>{{end}}</li>{{end}}</ul>
+{{else}}<h1>No books yet</h1>
+<p>Put <code>.epub</code> files into <code>{{.Dir}}</code> and reload, or open one from the file manager.</p>{{end}}
+<footer>{{.Dir}} · ↑ ↓ choose · Enter open · <a class="link" href="/setup">Set up Jiten Reader</a></footer>
+</main></body>
+</html>

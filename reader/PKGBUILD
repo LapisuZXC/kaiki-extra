@@ -1,0 +1,37 @@
+# Maintainer: LapisuZXC
+# Builds the checkout it lies in: cd reader && makepkg -si
+pkgname=kaiki-reader
+pkgver=0.1.0
+pkgrel=1
+pkgdesc='Light novel reader for learners of Japanese: EPUB in Firefox, in the colours of KaikiDE'
+arch=('x86_64' 'aarch64')
+url='https://github.com/LapisuZXC/kaiki-extra'
+license=('MIT')
+depends=('firefox' 'libnotify' 'noto-fonts-cjk' 'systemd' 'xdg-utils')
+optdepends=('kaiki-de: the colours of the active theme')
+makedepends=('go')
+options=('!debug')
+
+build() {
+  cd "$startdir"
+  # Not /tmp: it may be small, or closed to programs.
+  GOTMPDIR="$srcdir" CGO_ENABLED=0 go build -trimpath -buildvcs=false -buildmode=exe -ldflags='-s -w' -o "$srcdir/kaiki-reader" .
+}
+
+check() {
+  cd "$startdir"
+  # Not ./...: makepkg keeps a closed folder in here.
+  GOTMPDIR="$srcdir" CGO_ENABLED=0 go test . ./internal/...
+}
+
+package() {
+  cd "$startdir"
+  install -Dm755 "$srcdir/kaiki-reader" "$pkgdir/usr/bin/kaiki-reader"
+  local units="$pkgdir/usr/lib/systemd/user"
+  install -Dm644 -t "$units" dist/kaiki-reader.service dist/kaiki-reader.socket dist/kaiki-reader-ipv6.socket
+  # On for every user, as gnupg does it: a socket costs nothing until it is asked.
+  install -d "$units/sockets.target.wants"
+  ln -s ../kaiki-reader.socket ../kaiki-reader-ipv6.socket "$units/sockets.target.wants/"
+  install -Dm644 -t "$pkgdir/usr/share/applications" dist/kaiki-reader.desktop
+  install -Dm644 -t "$pkgdir/usr/share/licenses/kaiki-reader" LICENSE
+}
