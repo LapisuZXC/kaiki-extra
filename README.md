@@ -34,7 +34,7 @@ KaikiDE never installs a pack's packages: it lists them with the command to copy
 
 | Pack | KaikiDE | Packages of its own | From KaikiDE's base |
 |---|---|---|---|
-| `jp` | newer than 0.4.0 (plugin `api: 2`) | `fcitx5-im`, `fcitx5-mozc`, `tesseract`, `tesseract-data-jpn`, `tesseract-data-jpn_vert`, `jq`, `foliate`; AUR: `mcomix`; optional: `tesseract-data-eng` | `grim`, `slurp`, `wl-clipboard`, `libnotify`, `noto-fonts-cjk` |
+| `jp` | newer than 0.4.0 (plugin `api: 2`) | `fcitx5-im`, `fcitx5-mozc`, `tesseract`, `tesseract-data-jpn`, `tesseract-data-jpn_vert`, `jq`; AUR: `mcomix`; optional: `tesseract-data-eng`; built from this repository: [`kaiki-reader`](reader/README.md) | `grim`, `slurp`, `wl-clipboard`, `libnotify`, `noto-fonts-cjk` |
 | `nvim` | 0.3 (pack format 2) | `git`, `ripgrep`, `fd`, `lazygit`, `tree-sitter-cli`; at its first start LazyVim downloads its plugins from GitHub | `neovim`, the `neovim` theme target |
 
 The packs do not depend on each other or on a theme repository.
