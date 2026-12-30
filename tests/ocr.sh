@@ -5,7 +5,7 @@
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
 script=$here/../packs/jp/config/kaiki-ocr/ocr.sh
-tmp=$(mktemp -d); bar=; trap '[ -n "$bar" ] && kill -- -"$bar"; rm -rf "$tmp"' EXIT
+tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 mkdir -p "$tmp/bin"
 fake() { printf '#!/bin/sh\n%s\n' "$2" >"$tmp/bin/$1"; chmod +x "$tmp/bin/$1"; }
 fake slurp '[ -n "${CANCEL:-}" ] && exit 1; echo "0,0 10x10"'
@@ -41,15 +41,9 @@ echo keep >"$tmp/clip"
 CANCEL=1 sh "$script" read
 is "a cancelled selection" "$(cat "$tmp/clip")" keep
 
-# In a group of its own, as KaikiDE runs it.
-setsid sh "$script" follow >"$tmp/bar" 2>/dev/null &
-bar=$!
-sleep 0.5
 for _ in $(seq 12); do PICTURE=$here/lines.png sh "$script" read & reads="${reads:-} $!"; done; wait $reads
 PICTURE=$here/lines.png sh "$script" read
-sleep 1.5
 is "the history keeps ten" "$(wc -l <"$history")" 10
-is "the bar" "$(tail -n 1 "$tmp/bar" | jq -r '.text + "|" + .tooltip')" "何をしているんだ早く逃げ…|$text"
-sh "$script" clear; sleep 1.5
-is "the bar after a clear" "$(tail -n 1 "$tmp/bar" | jq -r '.text + "|"')" "|"
+sh "$script" clear
+is "nothing is left after a clear" "$(wc -c <"$history")" 0
 exit "$fails"

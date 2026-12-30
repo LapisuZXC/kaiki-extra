@@ -11,7 +11,7 @@ kaiki pack apply --pack=<name> https://github.com/LapisuZXC/kaiki-extra
 
 | Pack | `--pack=` | What it brings |
 |---|---|---|
-| [kaiki-jp](packs/jp/README.md) | `jp` | Japanese input (fcitx5 + Mozc), CJK fonts, readers, and screen OCR with a bar cell and a history |
+| [kaiki-jp](packs/jp/README.md) | `jp` | Japanese input (fcitx5 + Mozc), CJK fonts, readers, and screen OCR with a history |
 | [kaiki-nvim](packs/nvim/README.md) | `nvim` | LazyVim config that follows the KaikiDE theme |
 
 `kaiki pack apply` prints its plan and asks before writing; `--dry-run` only

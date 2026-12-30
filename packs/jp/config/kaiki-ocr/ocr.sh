@@ -4,7 +4,6 @@
 #
 #   ocr.sh read           select an area and read it in the usual direction
 #   ocr.sh read other     the same in the other direction
-#   ocr.sh follow         print the last text for the bar, again after each change
 #   ocr.sh clear          forget what was read
 set -u
 umask 077
@@ -70,18 +69,8 @@ remember() {
 	fi
 }
 
-follow() {
-	mkdir -p "$dir"
-	[ -e "$history" ] || : >"$history"
-	# The bar cell is narrow; the tooltip has the whole text.
-	tail -n 1 -F "$history" 2>/dev/null | jq -Rc --unbuffered 'fromjson? | .text // ""
-		| {text: (if length > 12 then .[:12] + "…" else . end), tooltip: .}'
-}
-
 case "${1:-}" in
 read) read_area "${2:-}" ;;
-follow) follow ;;
-# An entry without a text empties the bar cell; the panel does not show it.
-clear) mkdir -p "$dir" && printf '{"text":""}\n' >"$history" ;;
+clear) mkdir -p "$dir" && : >"$history" ;;
 *) sed -n '2,/^set/s/^# \{0,1\}//p' "$0" >&2; exit 2 ;;
 esac

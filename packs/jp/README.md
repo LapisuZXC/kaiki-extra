@@ -15,7 +15,7 @@ only see the plan.
 | Part | File | Result |
 |---|---|---|
 | Hyprland | `wm/hypr/user.d/jp.lua` → `~/.config/hypr/user.d/jp.lua` | `XMODIFIERS=@im=fcitx`, `QT_IM_MODULE=fcitx`; `fcitx5 -d` at session start; three OCR binds |
-| Plugin | `plugins/screen-ocr/` → `~/.config/kaiki/plugins/screen-ocr/` | the last text on the bar, a window with the earlier ones, settings |
+| Plugin | `plugins/screen-ocr/` → `~/.config/kaiki/plugins/screen-ocr/` | a window with what was read, settings |
 | OCR script | `config/kaiki-ocr/ocr.sh` → `~/.config/kaiki-ocr/ocr.sh` | what the binds and the plugin run |
 | fcitx5 starter | `config/fcitx5/{profile,config}` → `~/.config/fcitx5/` | one group with `keyboard-us` and `mozc`; `SHIFT + ALT`, KaikiDE's key for all input languages, switches to Mozc and back; fcitx5's own `Ctrl + Space` is off |
 | Packages | `packages/pkg_user.lst`, `packages/pkg_aur.lst` | listed with the command to install them; KaikiDE never installs packages itself |
@@ -53,16 +53,16 @@ fcitx5 autostart raise a notification that names the missing program.
 |---|---|
 | `SUPER + J` | OCR a screen area, horizontal text (`tesseract -l jpn --psm 6`) |
 | `SUPER + SHIFT + J` | OCR a screen area in the other direction: vertical text (`tesseract -l jpn_vert --psm 5`) |
-| `SUPER + CTRL + J` | The window with what was read, also on a click on the bar cell |
+| `SUPER + CTRL + J` | The window with what was read |
 
 Select the area; the recognized text goes to the clipboard and into a
 notification, with the spaces and line breaks tesseract adds removed. A
 cancelled selection or an empty result leaves the clipboard as it was. The binds
 show in the keybind reference (`SUPER + /`) under "Japanese", with the mark 日本.
 
-### Screen OCR on the bar
+### The window with what was read
 
-The cell 読 shows the last text, its tooltip the whole of it. In the window
+`SUPER + CTRL + J` opens it, the newest text first. In it
 `Enter` or a click copies a text again. Settings → **Parts** → Screen OCR has:
 
 - **Language:** Japanese, or Japanese and English (needs `tesseract-data-eng`).
@@ -73,7 +73,7 @@ The texts are kept in `~/.local/state/kaiki-ocr/history.jsonl`, readable only by
 you. **Clear** in the window empties it; removing the pack leaves it. Nothing is
 sent anywhere.
 
-`kaiki plugin disable screen-ocr` takes the cell, the window and its key away.
+`kaiki plugin disable screen-ocr` takes the window and its key away.
 `SUPER + J` keeps working: it runs the script itself.
 
 KaikiDE's default keybinds put "toggle split" on `SUPER + J`; this is being

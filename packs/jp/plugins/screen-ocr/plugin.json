@@ -2,15 +2,6 @@
   "api": 2,
   "name": "Screen OCR",
   "description": "Reads Japanese text off the screen and keeps what it read",
-  "bar": [
-    {
-      "id": "last",
-      "icon": "読",
-      "tooltip": "Screen OCR",
-      "run": ["kaiki", "ui", "plugin:screen-ocr"],
-      "stream": ["sh", "-c", "exec sh \"${XDG_CONFIG_HOME:-$HOME/.config}/kaiki-ocr/ocr.sh\" follow"]
-    }
-  ],
   "panel": {"file": "Panel.qml", "width": 560, "height": 460},
   "settings": [
     {
