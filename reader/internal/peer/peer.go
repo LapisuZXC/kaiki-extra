@@ -26,10 +26,14 @@ func UID(client, server netip.AddrPort) (int, error) {
 	return find(client.Addr(), func(f []string) bool { return f[1] == from && f[2] == to })
 }
 
-// Listener returns the user who listens at exactly this address.
+// Listener returns the user who listens at this address, or at all of its family.
 func Listener(at netip.AddrPort) (int, error) {
-	local := entry(at)
-	return find(at.Addr(), func(f []string) bool { return f[1] == local && f[3] == listening })
+	every := netip.IPv4Unspecified()
+	if at.Addr().Is6() {
+		every = netip.IPv6Unspecified()
+	}
+	one, all := entry(at), entry(netip.AddrPortFrom(every, at.Port()))
+	return find(at.Addr(), func(f []string) bool { return (f[1] == one || f[1] == all) && f[3] == listening })
 }
 
 func find(family netip.Addr, match func([]string) bool) (int, error) {

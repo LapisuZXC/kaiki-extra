@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"html/template"
+	"io"
 	"net"
 	"net/http"
 	"net/netip"
@@ -83,7 +84,7 @@ func (s *Server) ConnContext(ctx context.Context, c net.Conn) context.Context {
 // Handler returns the whole site behind its checks.
 func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
-	for _, name := range []string{"reader.css", "reader.js", "shelf.css", "shelf.js"} {
+	for _, name := range []string{"reader.css", "reader.js", "shelf.css", "shelf.js", "theme.js"} {
 		mux.HandleFunc("GET /"+name, func(w http.ResponseWriter, r *http.Request) {
 			http.ServeFileFS(w, r, assets, "assets/"+name)
 		})
@@ -124,6 +125,11 @@ func guard(next http.Handler) http.Handler {
 		site := r.Header.Get("Sec-Fetch-Site")
 		if (site == "cross-site" || site == "same-site") && r.Header.Get("Sec-Fetch-Mode") != "navigate" {
 			refuse("not for other sites")
+			return
+		}
+		// A link from elsewhere may show a page, but ?p would save its place.
+		if site != "" && site != "same-origin" && site != "none" && r.URL.RawQuery != "" {
+			http.Redirect(w, r, Origin+r.URL.EscapedPath(), http.StatusFound)
 			return
 		}
 		if !read && (r.Header.Get("Origin") != Origin || r.Header.Get("Content-Type") != "application/json") {
@@ -192,7 +198,7 @@ func fail(w http.ResponseWriter, r *http.Request, err error) {
 	if errors.Is(err, errMissing) {
 		code = http.StatusNotFound
 	}
-	render(w, code, "error.html", map[string]any{"Error": err.Error(), "Path": r.URL.Path})
+	render(w, code, "error.html", map[string]any{"Error": err.Error()})
 }
 
 func render(w http.ResponseWriter, code int, name string, v any) {
@@ -253,7 +259,7 @@ func (s *Server) book(w http.ResponseWriter, r *http.Request) {
 	}
 	p, _ := s.State.Place(b.ID)
 	p = clamp(p, o.book)
-	http.Redirect(w, r, fmt.Sprintf("/b/%s/c/%d?p=%d", b.ID, p.Chapter, p.Para), http.StatusFound)
+	http.Redirect(w, r, fmt.Sprintf("/b/%s/c/%d?p=saved", b.ID, p.Chapter), http.StatusFound)
 }
 
 // clamp keeps a place inside a book that may have become shorter.
@@ -290,16 +296,16 @@ func (s *Server) chapter(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	p, _ := s.State.Place(at.ID)
-	para := 0
+	var here state.Place
 	if stored := clamp(p, b); stored.Chapter == n {
-		para = stored.Para
+		here = stored
 	}
 	next, more := library.Next(books, at)
 	c := b.Chapters[n]
 	render(w, http.StatusOK, "reader.html", map[string]any{
 		"Book": at, "Contents": b.Contents, "N": n, "Last": len(b.Chapters) - 1, "Look": s.State.Look(),
-		"Current": current, "Title": title, "Part": part, "Para": para, "Rev": p.Rev,
-		"Picture": c.Picture && c.Chars == 0, "Damaged": c.Damaged,
+		"Current": current, "Title": title, "Part": part, "Para": here.Para, "At": here.Part, "Rev": p.Rev, "Order": p.Order,
+		"Picture": c.Pictures == 1 && c.Chars == 0, "Damaged": c.Damaged,
 		"Before": o.before[n], "Chars": c.Chars, "Total": max(1, o.total),
 		"Next": next, "More": more,
 		"Text": template.HTML(c.HTML), //nolint:gosec // cleaned by package epub
@@ -312,13 +318,14 @@ func (s *Server) image(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	data, kind, err := o.book.Image(r.PathValue("name"))
+	picture, kind, err := o.book.Image(r.PathValue("name"))
 	if err != nil {
 		http.NotFound(w, r)
 		return
 	}
+	defer func() { _ = picture.Close() }()
 	w.Header().Set("Content-Type", kind)
-	_, _ = w.Write(data)
+	_, _ = io.Copy(w, picture)
 }
 
 func decode(w http.ResponseWriter, r *http.Request, v any) bool {
@@ -339,7 +346,7 @@ func (s *Server) place(w http.ResponseWriter, r *http.Request) {
 	if !decode(w, r, &p) {
 		return
 	}
-	if p.Chapter < 0 || p.Chapter >= len(o.book.Chapters) || p.Para < 0 || p.Percent < 0 || p.Percent > 100 || len(p.Tab) > 64 {
+	if p.Chapter < 0 || p.Chapter >= len(o.book.Chapters) || p.Para < 0 || p.Part < 0 || p.Part >= 1 || p.Percent < 0 || p.Percent > 100 || len(p.Tab) > 64 {
 		http.Error(w, "no such place", http.StatusBadRequest)
 		return
 	}

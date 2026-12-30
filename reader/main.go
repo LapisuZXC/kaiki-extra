@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"net/netip"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -16,8 +17,6 @@ import (
 	"github.com/LapisuZXC/kaiki-extra/reader/internal/library"
 	"github.com/LapisuZXC/kaiki-extra/reader/internal/peer"
 	"github.com/LapisuZXC/kaiki-extra/reader/internal/web"
-
-	"net/netip"
 )
 
 func main() {
@@ -93,14 +92,13 @@ func listen() error {
 	const unit = "kaiki-reader.socket"
 	_ = exec.Command("systemctl", "--user", "--quiet", "reset-failed", unit, "kaiki-reader.service").Run()
 	out, startErr := exec.Command("systemctl", "--user", "start", unit, "kaiki-reader-ipv6.socket").CombinedOutput()
-	for i, at := range loopback {
-		uid, err := peer.Listener(at)
-		switch {
-		case err == nil && uid != os.Getuid():
+	for _, at := range loopback {
+		if uid, err := peer.Listener(at); err == nil && uid != os.Getuid() {
 			return fmt.Errorf("port %d belongs to another user", web.Port)
-		case i == 0 && err != nil:
-			return fmt.Errorf("nothing listens on port %d: %s", web.Port, strings.TrimSpace(string(out)))
 		}
+	}
+	if _, err := peer.Listener(loopback[0]); err != nil {
+		return fmt.Errorf("nothing listens on port %d: %s", web.Port, strings.TrimSpace(string(out)))
 	}
 	if startErr != nil && exec.Command("systemctl", "--user", "--quiet", "is-active", unit).Run() != nil {
 		return fmt.Errorf("port %d is taken by another program", web.Port)

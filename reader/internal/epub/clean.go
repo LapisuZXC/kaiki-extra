@@ -73,6 +73,9 @@ func (b *Book) clean(name string) (Chapter, error) {
 				return Chapter{}, errors.New("the tags are nested too deeply")
 			}
 			w.start(t)
+			if w.book.html+len(w.out) > maxHTML {
+				return Chapter{}, errors.New("the book holds too much text")
+			}
 		case xml.EndElement:
 			w.depth--
 			w.end(strings.ToLower(t.Name.Local))
@@ -83,6 +86,7 @@ func (b *Book) clean(name string) (Chapter, error) {
 	for len(w.open) > 0 {
 		w.close()
 	}
+	b.html += len(w.out)
 	w.c.HTML = string(w.out)
 	return w.c, nil
 }
@@ -100,7 +104,7 @@ func (w *cleaner) start(t xml.StartElement) {
 		w.out = append(w.out, "<a"...)
 		w.open = append(w.open, tag{name: n, at: len(w.out)})
 		if i, ok := w.book.docs[resolve(w.name, attr(t, "href"))]; ok {
-			w.out = fmt.Appendf(w.out, ` href="%d"`, i)
+			w.out = fmt.Appendf(w.out, ` href="%d?p=0"`, i)
 		}
 		w.out = append(w.out, '>')
 	case keep[n]:
@@ -184,6 +188,6 @@ func (w *cleaner) text(s string) {
 func (w *cleaner) picture(src string) {
 	if p := resolve(w.name, src); w.book.images[p] != "" {
 		w.out = fmt.Appendf(w.out, `<img src="../image/%s" alt="">`, html.EscapeString((&url.URL{Path: p}).EscapedPath()))
-		w.c.Picture = true
+		w.c.Pictures++
 	}
 }

@@ -36,3 +36,15 @@ func TestOwnSockets(t *testing.T) {
 		})
 	}
 }
+
+func TestAListenerOnEveryAddress(t *testing.T) {
+	l, err := net.Listen("tcp4", "0.0.0.0:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = l.Close() }()
+	port := netip.MustParseAddrPort(l.Addr().String()).Port()
+	if uid, err := peer.Listener(netip.AddrPortFrom(netip.MustParseAddr("127.0.0.1"), port)); err != nil || uid != os.Getuid() {
+		t.Errorf("%d %v", uid, err)
+	}
+}

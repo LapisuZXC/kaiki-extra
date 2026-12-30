@@ -5,9 +5,10 @@
 <title>{{.Title}} · {{.Book.Title}}</title>
 <link rel="stylesheet" href="/theme.css">
 <link rel="stylesheet" href="/reader.css">
+<script src="/theme.js" defer></script>
 <script src="/reader.js" defer></script>
 </head>
-<body data-book="{{.Book.ID}}" data-item="{{.N}}" data-last="{{.Last}}" data-para="{{.Para}}" data-rev="{{.Rev}}" data-before="{{.Before}}" data-chars="{{.Chars}}" data-total="{{.Total}}"{{if .Picture}} class="picture"{{end}}>
+<body data-book="{{.Book.ID}}" data-item="{{.N}}" data-last="{{.Last}}" data-para="{{.Para}}" data-part="{{.At}}" data-rev="{{.Rev}}" data-order="{{.Order}}" data-before="{{.Before}}" data-chars="{{.Chars}}" data-total="{{.Total}}"{{if .Picture}} class="picture"{{end}}>
 <main id="text">{{.Text}}{{if .Damaged}}<p class="damaged" data-t="The file is damaged: this chapter breaks off here."></p>{{end}}<i id="end"></i></main>
 <footer>
 <div id="bar"><i></i></div>

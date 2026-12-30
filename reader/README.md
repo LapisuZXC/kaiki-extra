@@ -50,7 +50,7 @@ series into a folder of its own and a number into the file names.
   A book is known by its content, so it may be renamed and moved inside the folder.
 - **Who may read.** The address answers this user only: the reader asks the kernel
   who holds the other end of a connection. Other websites cannot read or change
-  anything.
+  anything; a link from one can only show a page.
 - **Books are not trusted.** Scripts and foreign links are dropped, nothing is
   unpacked to disk, the size is bounded, and the server can write nothing but its
   own state.

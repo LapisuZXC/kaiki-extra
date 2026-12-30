@@ -18,9 +18,13 @@ import (
 // documents and some megabytes of text.
 const (
 	maxFiles = 20000
-	maxEntry = 32 << 20
-	maxText  = 64 << 20
+	maxEntry = 32 << 20 // a picture
+	maxText  = 16 << 20 // all chapters, as they are in the file
+	maxHTML  = 32 << 20 // all chapters, cleaned
+	maxIndex = 2 << 20  // each file that describes the book: XML costs many times its size
+	maxLines = 10000    // of the contents
 	maxDepth = 200
+	maxTitle = 300 // characters
 )
 
 // ErrProtected says the text is encrypted by a shop.
@@ -43,10 +47,11 @@ type Entry struct {
 // Chapter is one cleaned document of the book. Its HTML is served at
 // c/<number> below the book's address, with the pictures at image/<name>.
 type Chapter struct {
-	HTML    string
-	Paras   int
-	Chars   int
-	Picture bool
+	HTML  string
+	Paras int
+	Chars int
+	// Pictures counts them; a chapter of one and no text is a plate.
+	Pictures int
 	// Damaged says the document broke off: HTML holds what came before.
 	Damaged bool
 }
@@ -61,7 +66,8 @@ type Book struct {
 	files  map[string]*zip.File
 	images map[string]string // path in the zip -> media type
 	docs   map[string]int    // path in the zip -> chapter
-	text   int64             // bytes of text unpacked so far
+	text   int               // bytes of chapters unpacked so far
+	html   int               // bytes of chapters cleaned so far
 }
 
 type item struct {
@@ -170,7 +176,17 @@ func (p opf) meta() Meta {
 			m.Volume = strings.TrimSpace(e.Text)
 		}
 	}
+	for _, s := range []*string{&m.Title, &m.Author, &m.Series, &m.Volume} {
+		*s = shorten(*s)
+	}
 	return m
+}
+
+func shorten(s string) string {
+	if r := []rune(s); len(r) > maxTitle {
+		return string(r[:maxTitle]) + "…"
+	}
+	return s
 }
 
 func (b *Book) load(pkg opf, root string) error {
@@ -242,7 +258,7 @@ func (b *Book) protected() bool {
 	return false
 }
 
-func (b *Book) read(name string) ([]byte, error) {
+func (b *Book) read(name string, limit int) ([]byte, error) {
 	f := b.files[name]
 	if f == nil {
 		return nil, fmt.Errorf("%s is not in the book", name)
@@ -252,37 +268,35 @@ func (b *Book) read(name string) ([]byte, error) {
 		return nil, err
 	}
 	defer func() { _ = r.Close() }()
-	data, err := io.ReadAll(io.LimitReader(r, maxEntry+1))
-	if len(data) > maxEntry {
+	data, err := io.ReadAll(io.LimitReader(r, int64(limit)+1))
+	if len(data) > limit {
 		return nil, fmt.Errorf("%s is too large", name)
 	}
 	return data, err
 }
 
 func (b *Book) readText(name string) ([]byte, error) {
-	data, err := b.read(name)
-	if b.text += int64(len(data)); b.text > maxText {
-		return nil, errors.New("the book holds too much text")
-	}
+	data, err := b.read(name, maxText-b.text)
+	b.text += len(data)
 	return data, err
 }
 
 func (b *Book) xml(name string, v any) error {
-	data, err := b.readText(name)
+	data, err := b.read(name, maxIndex)
 	if err != nil {
 		return err
 	}
 	return xml.Unmarshal(data, v)
 }
 
-// Image returns a picture the book declares; nothing else can be fetched.
-func (b *Book) Image(name string) ([]byte, string, error) {
-	kind, ok := b.images[name]
-	if !ok {
+// Image opens a picture the book declares; nothing else can be fetched.
+func (b *Book) Image(name string) (io.ReadCloser, string, error) {
+	kind, f := b.images[name], b.files[name]
+	if kind == "" || f == nil || f.UncompressedSize64 > maxEntry {
 		return nil, "", errors.New("no such picture")
 	}
-	data, err := b.read(name)
-	return data, kind, err
+	r, err := f.Open() // fails when more comes out than the size says
+	return r, kind, err
 }
 
 func resolve(from, href string) string {
@@ -310,11 +324,12 @@ func attr(t xml.StartElement, name string) string {
 
 // nav reads the contents of an EPUB 3.
 func (b *Book) nav(name string) {
-	data, err := b.readText(name)
+	data, err := b.read(name, maxIndex)
 	if err != nil {
 		return
 	}
-	d, in, title, href := lenient(data), false, "", ""
+	var title strings.Builder
+	d, in, link, href := lenient(data), false, false, ""
 	for {
 		tok, err := d.Token()
 		if err != nil {
@@ -326,16 +341,20 @@ func (b *Book) nav(name string) {
 			case "nav":
 				in = attr(t, "type") == "toc"
 			case "a":
-				title, href = "", attr(t, "href")
+				link, href = in, attr(t, "href")
+				title.Reset()
 			}
 		case xml.CharData:
-			title += string(t)
+			if link && title.Len() < 4*maxTitle {
+				title.Write(t)
+			}
 		case xml.EndElement:
 			switch {
 			case t.Name.Local == "nav":
 				in = false
-			case t.Name.Local == "a" && in:
-				b.entry(name, title, href)
+			case t.Name.Local == "a" && link:
+				link = false
+				b.entry(name, title.String(), href)
 			}
 		}
 	}
@@ -343,11 +362,12 @@ func (b *Book) nav(name string) {
 
 // ncx reads the contents of an EPUB 2.
 func (b *Book) ncx(name string) {
-	data, err := b.readText(name)
+	data, err := b.read(name, maxIndex)
 	if err != nil {
 		return
 	}
-	d, in, title := lenient(data), false, ""
+	var title strings.Builder
+	d, in := lenient(data), false
 	for {
 		tok, err := d.Token()
 		if err != nil {
@@ -357,15 +377,16 @@ func (b *Book) ncx(name string) {
 		case xml.StartElement:
 			switch t.Name.Local {
 			case "navLabel":
-				in, title = true, ""
+				in = true
+				title.Reset()
 			case "content":
-				b.entry(name, title, attr(t, "src"))
+				b.entry(name, title.String(), attr(t, "src"))
 			case "pageList":
 				return
 			}
 		case xml.CharData:
-			if in {
-				title += string(t)
+			if in && title.Len() < 4*maxTitle {
+				title.Write(t)
 			}
 		case xml.EndElement:
 			if t.Name.Local == "navLabel" {
@@ -376,8 +397,8 @@ func (b *Book) ncx(name string) {
 }
 
 func (b *Book) entry(from, title, href string) {
-	title = strings.TrimSpace(title)
-	if n, ok := b.docs[resolve(from, href)]; ok && title != "" {
+	title = shorten(strings.TrimSpace(title))
+	if n, ok := b.docs[resolve(from, href)]; ok && title != "" && len(b.Contents) < maxLines {
 		b.Contents = append(b.Contents, Entry{Title: title, Item: n})
 	}
 }

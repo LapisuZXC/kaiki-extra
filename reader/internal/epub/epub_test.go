@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/LapisuZXC/kaiki-extra/reader/internal/epub"
 	"github.com/LapisuZXC/kaiki-extra/reader/internal/epubtest"
@@ -27,7 +28,7 @@ func TestCleanKeepsOnlyWhatThePageKnows(t *testing.T) {
 		"foreign picture":  {`<p><img src="http://evil/x.png"/></p>`, `<p data-p="0"></p>`},
 		"own picture":      {`<img src="image/a.png"/>`, `<img src="../image/OPS/image/a.png" alt="">`},
 		"foreign link":     {`<p><a href="javascript:x()">a</a></p>`, `<p data-p="0"><a>a</a></p>`},
-		"own link":         {`<p><a href="c0.xhtml#n">a</a></p>`, `<p data-p="0"><a href="0">a</a></p>`},
+		"own link":         {`<p><a href="c0.xhtml#n">a</a></p>`, `<p data-p="0"><a href="0?p=0">a</a></p>`},
 		"known class":      {`<p class="x tcy">1</p>`, `<p data-p="0" class="tcy">1</p>`},
 		"lines in divs":    {`<div><div>一</div><div>二</div></div>`, `<div><div data-p="0">一</div><div data-p="1">二</div></div>`},
 		"quote with lines": {`<blockquote><p>一</p><p>二</p></blockquote>`, `<blockquote><p data-p="0">一</p><p data-p="1">二</p></blockquote>`},
@@ -118,7 +119,9 @@ func TestHostileBooks(t *testing.T) {
 		want string
 	}{
 		"a bomb":          {epubtest.Book{Chapters: []string{strings.Repeat(" ", 33<<20)}}, "too large"},
-		"too much text":   {epubtest.Book{Chapters: []string{strings.Repeat(" ", 25<<20), strings.Repeat(" ", 25<<20), strings.Repeat(" ", 25<<20)}}, "too much text"},
+		"too much text":   {epubtest.Book{Chapters: []string{strings.Repeat(" ", 9<<20), strings.Repeat(" ", 9<<20)}}, "too large"},
+		"many tags":       {epubtest.Book{Chapters: []string{strings.Repeat("<p/>", 3<<20)}}, "too much text"},
+		"a long index":    {epubtest.Book{Chapters: []string{""}, Meta: strings.Repeat("<meta/>", 1<<20)}, "too large"},
 		"deep tags":       {epubtest.Book{Chapters: []string{strings.Repeat("<div>", 5000)}}, "too deeply"},
 		"no chapters":     {epubtest.Book{}, "no chapters"},
 		"a missing entry": {epubtest.Book{Chapters: []string{""}, Files: map[string]string{"META-INF/container.xml": `<container><rootfiles><rootfile full-path="../../etc/passwd"/></rootfiles></container>`}}, "not in the book"},
@@ -158,10 +161,31 @@ func TestOnlyDeclaredPicturesAreServed(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, kind, err := b.Image("OPS/image/a.png"); err != nil || kind != "image/png" {
-		t.Errorf("declared: %q %v", kind, err)
+	r, kind, err := b.Image("OPS/image/a.png")
+	if err != nil || kind != "image/png" {
+		t.Fatalf("declared: %q %v", kind, err)
 	}
+	_ = r.Close()
 	if _, _, err := b.Image("OPS/book.opf"); err == nil {
 		t.Error("the package file was served")
+	}
+}
+
+// These took seconds to minutes when text was joined piece by piece.
+func TestLongTitlesAreCheap(t *testing.T) {
+	nav := `<html><body><nav type="toc"><a href="c0.xhtml">` + strings.Repeat("x<i/>", 1<<18) + `</a></nav></body></html>`
+	begin := time.Now()
+	b, err := open(t, epubtest.Book{Title: "x" + strings.Repeat("[]", 1<<18), Chapters: []string{"x"}, Files: map[string]string{"OPS/nav.xhtml": nav}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n := len([]rune(b.Title)); n != 301 {
+		t.Errorf("title of %d", n)
+	}
+	if len(b.Contents) != 1 || len([]rune(b.Contents[0].Title)) != 301 {
+		t.Errorf("contents of %d lines", len(b.Contents))
+	}
+	if took := time.Since(begin); took > 5*time.Second {
+		t.Errorf("took %v", took)
 	}
 }

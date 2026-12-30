@@ -30,11 +30,12 @@ func (l Look) Valid() bool {
 		(l.Reading == "show" || l.Reading == "hover" || l.Reading == "hide")
 }
 
-// Place is a paragraph of a book. Rev grows with every move, Tab and Order say
+// Place is a paragraph of a book and how far into it, from 0 to below 1. Rev grows with every move, Tab and Order say
 // which tab made it and when in that tab's own count.
 type Place struct {
 	Chapter int       `json:"chapter"`
 	Para    int       `json:"para"`
+	Part    float64   `json:"part,omitempty"`
 	Percent int       `json:"percent"`
 	Rev     int64     `json:"rev"`
 	Tab     string    `json:"tab,omitempty"`

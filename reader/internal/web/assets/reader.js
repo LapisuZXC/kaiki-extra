@@ -8,12 +8,18 @@ const num = (name) => Number(body.dataset[name]);
 const item = num("item"), last = num("last");
 const look = { mode: root.dataset.mode, space: +root.dataset.space, size: +root.dataset.size, reading: root.dataset.reading };
 
-// One name per tab, kept through its pages: its own moves never collide.
-const tab = sessionStorage.tab ||= crypto.randomUUID();
-let rev = num("rev"), order = 0, unsaved = false;
+// A page hands its name to the next one in the tab, so that its own moves never
+// collide. The name is taken out at once: a duplicated tab gets another.
+const tab = sessionStorage.tab || crypto.randomUUID();
+delete sessionStorage.tab;
+// The clock may have been set back since the last move, so the count goes on.
+let rev = num("rev"), order = num("order"), unsaved = false;
 
 let page = 0, percent = 0;
-let anchor = { para: 0, off: 0 }; // the first paragraph to begin on this page, and pages past it
+// The first paragraph to begin on this page, or the one that runs on through it
+// and how far: a part of its length, because a look changes how many pages it has.
+let anchor = { para: 0, part: 0 };
+let atEnd = false; // came from the next chapter: the last page, wherever it moves
 
 const vertical = () => look.mode === "v";
 const stride = () => (vertical() ? innerHeight : innerWidth);
@@ -21,6 +27,14 @@ const start = () => { const r = text.getBoundingClientRect(); return vertical() 
 function pageOf(el) {
   const r = el.getClientRects()[0];
   return r ? Math.max(0, Math.floor(((vertical() ? r.top : r.left) - start() + 2) / stride())) : 0;
+}
+// Where a paragraph begins and over how many pages it runs; without one, the chapter.
+function span(el) {
+  if (!el) return { from: 0, count: pages() };
+  const rects = el.getClientRects(), from = pageOf(el);
+  if (!rects.length) return { from, count: 1 };
+  const r = rects[rects.length - 1];
+  return { from, count: Math.max(1, Math.floor(((vertical() ? r.top : r.left) - start() + 2) / stride()) - from + 1) };
 }
 const pages = () => (body.classList.contains("picture") ? 1 : pageOf(end) + 1);
 
@@ -40,7 +54,8 @@ function remember() {
     if (at > page) break;
     if (!best || at > best.at) best = { el, at };
   }
-  anchor = best ? { para: +best.el.dataset.p, off: page - best.at } : { para: 0, off: page };
+  const { from, count } = span(best?.el);
+  anchor = { para: best ? +best.el.dataset.p : 0, part: Math.min(0.9999, (page - from) / count) };
   save();
 }
 
@@ -51,7 +66,7 @@ const sendLook = () => put("/look", look).catch(() => hint("The reader does not 
 let saving;
 function save() {
   // A reload comes back here, whatever another tab does to the saved place.
-  history.replaceState({ para: anchor.para }, "", location.pathname);
+  history.replaceState(anchor, "", location.pathname);
   unsaved = true;
   clearTimeout(saving);
   saving = setTimeout(send, 250);
@@ -62,7 +77,7 @@ async function send() {
   unsaved = false;
   order = Math.max(order + 1, Date.now());
   try {
-    const r = await put(`/b/${body.dataset.book}/place`, { chapter: item, para: anchor.para, percent, rev, tab, order });
+    const r = await put(`/b/${body.dataset.book}/place`, { chapter: item, ...anchor, percent, rev, tab, order });
     if (r.status === 409) {
       rev = (await r.json()).rev;
       hint("This book went on in another tab. Turn a page to read on here instead.", 9000);
@@ -75,8 +90,9 @@ async function send() {
 }
 
 function settle() { // the lines moved: stay with the text being read
-  const el = text.querySelector(`[data-p="${anchor.para}"]`);
-  show((el ? pageOf(el) : 0) + anchor.off);
+  if (atEnd) { show(pages() - 1); remember(); return; }
+  const { from, count } = span(text.querySelector(`[data-p="${anchor.para}"]`));
+  show(from + Math.floor(anchor.part * count + 1e-3));
 }
 
 // The middle of the footer is where Jiten Reader puts its button, so the keys
@@ -95,7 +111,6 @@ function apply() {
   root.style.setProperty("--size", look.size + "px");
   hint(
     `Space next   ${vertical() ? "H horizontal" : "V vertical"}   T contents   S shelf   F furigana: ${look.reading}   [ ] spacing ${look.space}/5   + − size   ? keys`);
-  anchor.off = 0; // a page is another piece of text now
   settle();
 }
 function change() { apply(); sendLook(); } // at once: the next page is drawn from it
@@ -109,6 +124,7 @@ function go(n, para = 0) {
 function turn(by) {
   if (page + by < 0) return go(item - 1, "end");
   if (page + by >= pages()) return go(item + 1);
+  atEnd = false;
   show(page + by); remember();
 }
 
@@ -140,7 +156,7 @@ addEventListener("keydown", (e) => {
   const closed = {
     Space: () => turn(e.shiftKey ? -1 : 1), PageDown: () => turn(1), PageUp: () => turn(-1),
     [next]: () => turn(1), [back]: () => turn(-1), ArrowDown: () => turn(1), ArrowUp: () => turn(-1),
-    KeyV: () => { look.mode = "v"; apply(); }, KeyH: () => { look.mode = "h"; apply(); },
+    KeyV: () => { look.mode = "v"; change(); }, KeyH: () => { look.mode = "h"; change(); },
     KeyT: () => contents(true), KeyS: () => leave("/"),
     KeyF: () => { look.reading = { show: "hover", hover: "hide", hide: "show" }[look.reading]; change(); },
     Slash: () => hint(),
@@ -153,7 +169,9 @@ addEventListener("keydown", (e) => {
     ArrowDown: () => choose(1), KeyJ: () => choose(1), ArrowUp: () => choose(-1), KeyK: () => choose(-1),
   };
   const act = (!finish.hidden ? ended : nav.hidden ? closed : open)[e.code];
-  if (act) { e.preventDefault(); act(); }
+  if (!act) return;
+  e.preventDefault();
+  if (finish.hidden || !e.repeat) act(); // a held key must not run into the next volume
 });
 
 let wheeled = 0;
@@ -164,30 +182,25 @@ addEventListener("wheel", (e) => {
   wheeled = e.timeStamp;
   turn(e.deltaY > 0 ? 1 : -1);
 }, { passive: true });
-addEventListener("pagehide", () => { send(); });
+addEventListener("pagehide", () => {
+  send();
+  sessionStorage.tab = tab;
+  sessionStorage.left = Date.now();
+});
+text.addEventListener("load", settle, true); // a picture has its size only now
 
-// The theme, live, while the page is seen: a hidden tab keeps no server awake.
-let events;
-function listen() {
-  events?.close(); events = null;
-  if (document.hidden) return;
-  events = new EventSource("/events");
-  events.onmessage = (e) => {
-    const { variant, ...colours } = JSON.parse(e.data);
-    root.style.colorScheme = variant;
-    for (const [k, v] of Object.entries(colours)) root.style.setProperty("--" + k, v);
-  };
-}
-document.addEventListener("visibilitychange", listen);
-listen();
 addEventListener("resize", settle);
 new MutationObserver(() => requestAnimationFrame(settle)).observe(text, { childList: true, subtree: true });
 
 document.fonts.ready.then(() => {
   const p = new URLSearchParams(location.search).get("p");
-  if (p !== "end") anchor.para = Number(p ?? history.state?.para ?? num("para")) || 0;
+  const saved = { para: num("para"), part: num("part") };
+  if (p === "end") atEnd = true;
+  else if (p === null) anchor = history.state ?? saved;
+  else anchor = p === "saved" ? saved : { para: Number(p) || 0, part: 0 };
   apply();
-  if (p === "end") show(pages() - 1);
-  // A tab the browser brought back has no ?p and moves nothing.
-  if (p !== null) remember();
+  // The reader came here just now, by a link or with Back. A tab the browser
+  // brought back at its start did not, and moves nothing.
+  const back = performance.getEntriesByType("navigation")[0]?.type === "back_forward" && Date.now() - sessionStorage.left < 5000;
+  if (p !== null || back) remember();
 });

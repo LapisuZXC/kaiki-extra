@@ -138,20 +138,27 @@ func TestReadingOn(t *testing.T) {
 	if got := to("/continue"); got != "/" {
 		t.Errorf("before the first book: %q", got)
 	}
-	if got := to("/b/" + id); got != "/b/"+id+"/c/0?p=0" {
+	if got := to("/b/" + id); got != "/b/"+id+"/c/0?p=saved" {
 		t.Errorf("a new book: %q", got)
 	}
 	s.ask("GET", "/b/"+id+"/c/1", "")
 	if got := to("/continue"); got != "/" {
 		t.Error("a GET moved the place")
 	}
-	resp, body := s.ask("PUT", "/b/"+id+"/place", `{"chapter":1,"para":1,"percent":60,"rev":0,"tab":"x","order":1}`)
+	resp, body := s.ask("PUT", "/b/"+id+"/place", `{"chapter":1,"para":1,"part":0.5,"percent":60,"rev":0,"tab":"x","order":1}`)
 	var got struct{ Rev int64 }
 	if err := json.Unmarshal([]byte(body), &got); err != nil || resp.StatusCode != 200 || got.Rev != 1 {
 		t.Fatalf("save: %d %s", resp.StatusCode, body)
 	}
-	if to("/continue") != "/b/"+id || to("/b/"+id) != "/b/"+id+"/c/1?p=1" {
+	if to("/continue") != "/b/"+id || to("/b/"+id) != "/b/"+id+"/c/1?p=saved" {
 		t.Errorf("after: %q, %q", to("/continue"), to("/b/"+id))
+	}
+	if _, body := s.ask("GET", "/b/"+id+"/c/1", ""); !strings.Contains(body, `data-para="1" data-part="0.5"`) {
+		t.Errorf("the page does not know its place: %s", body)
+	}
+	resp, _ = s.ask("GET", "/b/"+id+"/c/0?p=0", "", "Sec-Fetch-Site", "cross-site", "Sec-Fetch-Mode", "navigate")
+	if got := resp.Header.Get("Location"); got != web.Origin+"/b/"+id+"/c/0" {
+		t.Errorf("another site chose the place: %d %q", resp.StatusCode, got)
 	}
 	if resp, _ := s.ask("PUT", "/b/"+id+"/place", `{"chapter":0,"tab":"y","order":1}`); resp.StatusCode != 409 {
 		t.Errorf("an old tab got %d", resp.StatusCode)
