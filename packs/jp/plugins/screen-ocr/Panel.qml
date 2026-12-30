@@ -148,6 +148,7 @@ FocusScope {
         height: 28
 
         Row {
+            id: buttons
             spacing: 8
             PanelButton { kaiki: panel.kaiki; label: "Read lines"; onClicked: panel.read(panel.vertical ? ["other"] : []) }
             PanelButton { kaiki: panel.kaiki; label: "Read columns"; onClicked: panel.read(panel.vertical ? [] : ["other"]) }
@@ -155,8 +156,11 @@ FocusScope {
         }
 
         Text {
-            anchors { right: parent.right; verticalCenter: parent.verticalCenter }
-            text: panel.said !== "" ? panel.said : panel.entries.length > 0 ? "↑↓/jk move · Enter copy · Esc close" : "Esc close"
+            // The theme picks the font, so the hint gets what the buttons leave.
+            anchors { left: buttons.right; leftMargin: 12; right: parent.right; verticalCenter: parent.verticalCenter }
+            horizontalAlignment: Text.AlignRight
+            elide: Text.ElideRight
+            text: panel.said !== "" ? panel.said : panel.entries.length > 0 ? "↑↓ move · Enter copy · Esc close" : "Esc close"
             color: panel.said !== "" ? panel.kaiki.ok : panel.kaiki.noteColor
             font.family: panel.kaiki.fontUI
             font.pixelSize: 11
