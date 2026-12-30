@@ -14,7 +14,7 @@ only see the plan.
 
 | Part | File | Result |
 |---|---|---|
-| Hyprland | `wm/hypr/user.d/jp.lua` → `~/.config/hypr/user.d/jp.lua` | `XMODIFIERS=@im=fcitx`, `QT_IM_MODULE=fcitx`; `fcitx5 -d` at session start; three OCR binds |
+| Hyprland | `wm/hypr/user.d/jp.lua` → `~/.config/hypr/user.d/jp.lua` | `XMODIFIERS=@im=fcitx`, `QT_IM_MODULE=fcitx`; `fcitx5 -d` at session start; three OCR binds and one for the reader |
 | Plugin | `plugins/screen-ocr/` → `~/.config/kaiki/plugins/screen-ocr/` | a window with what was read, settings |
 | OCR script | `config/kaiki-ocr/ocr.sh` → `~/.config/kaiki-ocr/ocr.sh` | what the binds and the plugin run |
 | fcitx5 starter | `config/fcitx5/{profile,config}` → `~/.config/fcitx5/` | one group with `keyboard-us` and `mozc`; `SHIFT + ALT`, KaikiDE's key for all input languages, switches to Mozc and back; fcitx5's own `Ctrl + Space` is off |
@@ -31,11 +31,12 @@ protocol, as fcitx5 recommends.
 | `extra` (`packages/pkg_user.lst`) | `noto-fonts-cjk` | fonts |
 | `extra` (`packages/pkg_user.lst`) | `tesseract`, `tesseract-data-jpn`, `tesseract-data-jpn_vert` | screen OCR |
 | `extra` (`packages/pkg_user.lst`) | `jq` | the OCR history and settings |
-| `extra` (`packages/pkg_user.lst`) | `foliate` | e-books |
+| this repository, [`reader/`](../../reader/README.md) | `kaiki-reader` | light novels (`.epub`) |
 | AUR (`packages/pkg_aur.lst`) | `mcomix` | manga and comics |
 | KaikiDE's base, already installed | `grim`, `slurp`, `wl-clipboard`, `libnotify` (`notify-send`) | used by the OCR binds |
 
-The readers get no config from this pack.
+mcomix gets no config from this pack. Until 0.4.0 the pack listed `foliate`; an
+installed one stays, and kaiki-reader does not need it.
 
 To install them:
 
@@ -54,11 +55,28 @@ fcitx5 autostart raise a notification that names the missing program.
 | `SUPER + J` | OCR a screen area, horizontal text (`tesseract -l jpn --psm 6`) |
 | `SUPER + SHIFT + J` | OCR a screen area in the other direction: vertical text (`tesseract -l jpn_vert --psm 5`) |
 | `SUPER + CTRL + J` | The window with what was read |
+| `SUPER + B` | The last light novel, where you left it |
 
 Select the area; the recognized text goes to the clipboard and into a
 notification, with the spaces and line breaks tesseract adds removed. A
 cancelled selection or an empty result leaves the clipboard as it was. The binds
 show in the keybind reference (`SUPER + /`) under "Japanese", with the mark 日本.
+
+### Light novels
+
+`kaiki-reader` shows `.epub` files in Firefox, where the Jiten Reader extension
+marks and explains the words. A pack carries no programs, so it is a package you
+build once:
+
+```sh
+git clone https://github.com/LapisuZXC/kaiki-extra
+cd kaiki-extra/reader && makepkg -si
+xdg-mime default kaiki-reader.desktop application/epub+zip   # double click opens it
+```
+
+Then <http://localhost:4747/setup> has the steps for Jiten Reader. Put books into
+`~/Books`; more is in [its README](../../reader/README.md). The screen OCR stays
+for manga, games and pictures.
 
 ### The window with what was read
 

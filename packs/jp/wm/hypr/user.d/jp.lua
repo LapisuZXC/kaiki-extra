@@ -1,4 +1,4 @@
--- KaikiDE Japanese pack (kaiki-jp): fcitx5 input method and screen OCR.
+-- KaikiDE Japanese pack (kaiki-jp): fcitx5 input method, screen OCR and the reader.
 -- Loaded by the default hyprland.lua from ~/.config/hypr/user.d/ after user.lua.
 
 -- XWayland and Qt apps find fcitx5 through these. GTK_IM_MODULE stays unset on
@@ -27,3 +27,13 @@ end
 hl.bind("SUPER + J", hl.dsp.exec_cmd(ocr("")), { description = "[Japanese:日本] OCR area" })
 hl.bind("SUPER + SHIFT + J", hl.dsp.exec_cmd(ocr(" other")), { description = "[Japanese:日本] OCR area (other direction, vertical text)" })
 hl.bind("SUPER + CTRL + J", hl.dsp.exec_cmd("kaiki ui plugin:screen-ocr"), { description = "[Japanese:日本] OCR history" })
+
+-- The reader is a package of its own, built from kaiki-extra: a pack carries no programs.
+hl.bind(
+	"SUPER + B",
+	hl.dsp.exec_cmd(
+		"if command -v kaiki-reader >/dev/null 2>&1; then kaiki-reader; else "
+			.. [[notify-send -a kaiki "Japanese pack" "kaiki-reader is not installed: run makepkg -si in the folder reader of kaiki-extra"; fi]]
+	),
+	{ description = "[Japanese:日本] Light novels: read on" }
+)
