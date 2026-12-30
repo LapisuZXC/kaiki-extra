@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="ja" data-mode="{{.Look.Mode}}" data-space="{{.Look.Space}}" data-size="{{.Look.Size}}" data-reading="{{.Look.Reading}}">
+<head>
+<meta charset="utf-8">
+<title>{{.Title}} · {{.Book.Title}}</title>
+<link rel="stylesheet" href="/theme.css">
+<link rel="stylesheet" href="/reader.css">
+<script src="/reader.js" defer></script>
+</head>
+<body data-book="{{.Book.ID}}" data-item="{{.N}}" data-last="{{.Last}}" data-para="{{.Para}}" data-rev="{{.Rev}}" data-before="{{.Before}}" data-chars="{{.Chars}}" data-total="{{.Total}}"{{if .Picture}} class="picture"{{end}}>
+<main id="text">{{.Text}}{{if .Damaged}}<p class="damaged" data-t="The file is damaged: this chapter breaks off here."></p>{{end}}<i id="end"></i></main>
+<footer>
+<div id="bar"><i></i></div>
+<span id="where" data-t="{{with .Part}}{{.}}　{{end}}{{.Title}}"></span>
+<span id="keys" data-t=""></span>
+<span id="percent" data-t=""></span>
+</footer>
+<nav id="contents" hidden>
+<header><b data-t="Contents"></b><small data-t="{{.Book.Title}}"></small></header>
+<ol>{{range $i, $e := .Contents}}<li class="{{if $e.Heading}}part{{else if eq $i $.Current}}now{{else if lt $i $.Current}}read{{end}}"><a href="{{$e.Item}}?p=0" aria-label="{{$e.Title}}"><span data-t="{{$e.Title}}"></span></a></li>{{end}}</ol>
+<p><span class="v" data-t="← → choose"></span><span class="h" data-t="J / K choose"></span><span data-t="   Enter open   Esc back"></span></p>
+</nav>
+<nav id="finish" hidden>
+{{if .More}}<a href="/b/{{.Next.ID}}" aria-label="{{.Next.Title}}"><small data-t="Next volume"></small><b data-t="{{.Next.Title}}"></b></a>{{end}}
+<a href="/" aria-label="Shelf"><small data-t="{{if .More}}or{{else}}The end{{end}}"></small><b data-t="Shelf"></b></a>
+<small data-t="Space or Enter open   ↑ ↓ choose   Esc back"></small>
+</nav>
+</body>
+</html>

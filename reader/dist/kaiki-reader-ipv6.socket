@@ -1,0 +1,14 @@
+[Unit]
+Description=IPv6 address of the KaikiDE light novel reader
+Documentation=https://github.com/LapisuZXC/kaiki-extra/tree/main/reader
+# localhost is both addresses to a browser: one that we leave free, another user
+# could take. Apart from the other socket, so a machine without IPv6 still reads.
+ConditionPathExists=/proc/net/if_inet6
+
+[Socket]
+ListenStream=[::1]:4747
+FreeBind=yes
+Service=kaiki-reader.service
+
+[Install]
+WantedBy=sockets.target
