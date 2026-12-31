@@ -4,11 +4,11 @@ An add-on pack for [KaikiDE](https://github.com/LapisuZXC/KaikiDE) newer than 0.
 (pack format version 2, a plugin with `api: 2`).
 
 ```sh
-kaiki pack apply --pack=jp https://github.com/LapisuZXC/kaiki-extra
+bash <(curl -fsSL https://raw.githubusercontent.com/LapisuZXC/kaiki-extra/main/install.sh) jp
 ```
 
-`kaiki` shows the plan and asks before it writes anything. Add `--dry-run` to
-only see the plan.
+It shows the plan, asks once, and installs the packages, the reader and the pack.
+The same command updates. `mcomix` is left to you, as it comes from the AUR.
 
 ## What it brings
 
@@ -38,12 +38,8 @@ protocol, as fcitx5 recommends.
 mcomix gets no config from this pack. Until 0.4.0 the pack listed `foliate`; an
 installed one stays, and kaiki-reader does not need it.
 
-To install them:
-
-- `kaiki pack apply` adds the pack's lists to `~/.config/kaiki/pkg_user.lst`
-  and prints one `pacman` line and one AUR line to run yourself.
-- With KaikiDE ≥ the next release, running KaikiDE's `scripts/install.sh` again
-  installs everything in `~/.config/kaiki/pkg_user.lst`.
+`install.sh` installs them, but for the AUR one. `kaiki pack apply` alone only lists
+them.
 
 Until the packages are installed the session is not broken: the binds and the
 fcitx5 autostart raise a notification that names the missing program.
@@ -65,16 +61,10 @@ show in the keybind reference (`SUPER + /`) under "Japanese", with the mark 日�
 ### Light novels
 
 `kaiki-reader` shows `.epub` files in Firefox, where the Jiten Reader extension
-marks and explains the words. A pack carries no programs, so it is a package you
-build once:
+marks and explains the words. The command above builds it and opens `.epub` files
+with it.
 
-```sh
-git clone https://github.com/LapisuZXC/kaiki-extra
-cd kaiki-extra/reader && makepkg -si
-xdg-mime default kaiki-reader.desktop application/epub+zip   # double click opens it
-```
-
-Then <http://localhost:4747/setup> has the steps for Jiten Reader. Put books into
+Once, follow <http://localhost:4747/setup> to set up Jiten Reader. Put books into
 `~/Books`; more is in [its README](../../reader/README.md). The screen OCR stays
 for manga, games and pictures.
 

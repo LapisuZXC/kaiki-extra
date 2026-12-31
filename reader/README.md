@@ -7,14 +7,14 @@ theme, Jiten's popup included; without KaikiDE the reader has its own.
 
 ## Install
 
+It comes with the Japanese pack:
+
 ```sh
-git clone https://github.com/LapisuZXC/kaiki-extra
-cd kaiki-extra/reader
-makepkg -si
+bash <(curl -fsSL https://raw.githubusercontent.com/LapisuZXC/kaiki-extra/main/install.sh) jp
 ```
 
-For a new version run `git pull` and `makepkg -si` again. To open books with it
-from the file manager: `xdg-mime default kaiki-reader.desktop application/epub+zip`.
+The same command updates it. The reader alone, without the pack: `makepkg -si` in
+this folder.
 
 Then open <http://localhost:4747/setup> once: it has the steps for Jiten Reader
 and the rule to paste into it. That extension sends the text you see to
