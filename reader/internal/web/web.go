@@ -21,6 +21,7 @@ import (
 
 	"github.com/LapisuZXC/kaiki-extra/reader/internal/epub"
 	"github.com/LapisuZXC/kaiki-extra/reader/internal/library"
+	"github.com/LapisuZXC/kaiki-extra/reader/internal/lines"
 	"github.com/LapisuZXC/kaiki-extra/reader/internal/state"
 	"github.com/LapisuZXC/kaiki-extra/reader/internal/theme"
 )
@@ -58,6 +59,7 @@ var pages = template.Must(template.New("").Funcs(template.FuncMap{
 type Server struct {
 	Library *library.Library
 	State   *state.State
+	Lines   *lines.Lines
 	Theme   *theme.Source
 	// Owner tells who is asking; it must return UID for a request to be served.
 	Owner func(client, server netip.AddrPort) (int, error)
@@ -91,7 +93,7 @@ func (s *Server) ConnContext(ctx context.Context, c net.Conn) context.Context {
 // Handler returns the whole site behind its checks.
 func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
-	for _, name := range []string{"reader.css", "reader.js", "shelf.css", "shelf.js", "theme.js", "add.js", "add.css"} {
+	for _, name := range []string{"words.css", "reader.css", "reader.js", "lines.css", "lines.js", "shelf.css", "shelf.js", "theme.js", "add.js", "add.css"} {
 		mux.HandleFunc("GET /"+name, func(w http.ResponseWriter, r *http.Request) {
 			http.ServeFileFS(w, r, assets, "assets/"+name)
 		})
@@ -107,6 +109,11 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /books", s.add)
 	mux.HandleFunc("GET /theme.css", s.colours)
 	mux.HandleFunc("GET /events", s.events)
+	mux.HandleFunc("GET /lines", s.linesPage)
+	mux.HandleFunc("GET /lines/events", s.lineEvents)
+	mux.HandleFunc("POST /lines", s.addLine)
+	mux.HandleFunc("DELETE /lines", s.clearLines)
+	mux.HandleFunc("DELETE /lines/{id}", s.removeLine)
 	return guard(mux)
 }
 
@@ -338,8 +345,8 @@ func (s *Server) image(w http.ResponseWriter, r *http.Request) {
 	_, _ = io.Copy(w, picture)
 }
 
-func decode(w http.ResponseWriter, r *http.Request, v any) bool {
-	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1024)).Decode(v); err != nil {
+func decode(w http.ResponseWriter, r *http.Request, v any, most int64) bool {
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, most)).Decode(v); err != nil {
 		http.Error(w, "bad request", http.StatusBadRequest)
 		return false
 	}
@@ -353,7 +360,7 @@ func (s *Server) place(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var p state.Place
-	if !decode(w, r, &p) {
+	if !decode(w, r, &p, 1024) {
 		return
 	}
 	if p.Chapter < 0 || p.Chapter >= len(o.book.Chapters) || p.Para < 0 || p.Part < 0 || p.Part >= 1 || p.Percent < 0 || p.Percent > 100 || len(p.Tab) > 64 {
@@ -396,7 +403,7 @@ func (s *Server) add(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) look(w http.ResponseWriter, r *http.Request) {
 	var l state.Look
-	if !decode(w, r, &l) {
+	if !decode(w, r, &l, 1024) {
 		return
 	}
 	if !l.Valid() {

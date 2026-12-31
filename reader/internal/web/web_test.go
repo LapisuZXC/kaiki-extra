@@ -17,6 +17,7 @@ import (
 
 	"github.com/LapisuZXC/kaiki-extra/reader/internal/epubtest"
 	"github.com/LapisuZXC/kaiki-extra/reader/internal/library"
+	"github.com/LapisuZXC/kaiki-extra/reader/internal/lines"
 	"github.com/LapisuZXC/kaiki-extra/reader/internal/state"
 	"github.com/LapisuZXC/kaiki-extra/reader/internal/theme"
 	"github.com/LapisuZXC/kaiki-extra/reader/internal/web"
@@ -38,9 +39,13 @@ func start(t *testing.T) *site {
 	if err != nil {
 		t.Fatal(err)
 	}
+	ln, err := lines.Open(filepath.Join(t.TempDir(), "l.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
 	s.lib = library.Open(s.dir, "")
 	srv := &web.Server{
-		Library: s.lib, State: st, UID: 7,
+		Library: s.lib, State: st, Lines: ln, UID: 7,
 		Theme: theme.NewSource("", func(context.Context) ([]byte, error) { return nil, errors.New("none") }, time.Hour),
 		Owner: func(_, _ netip.AddrPort) (int, error) { return int(s.owner.Load()), nil },
 	}

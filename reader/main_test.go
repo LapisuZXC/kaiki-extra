@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"testing"
@@ -12,11 +13,12 @@ func TestWindow(t *testing.T) {
 		"broken":        {`no`, ""},
 		"with browser":  {`[{"address":"0x1","title":"Shelf · 怪奇 Reader — Mozilla Firefox","focusHistoryID":4}]`, "0x1"},
 		"last used":     {`[{"address":"0x1","title":"a · 怪奇 Reader","focusHistoryID":4},{"address":"0x2","title":"b · 怪奇 Reader","focusHistoryID":2}]`, "0x2"},
+		"not the lines": {`[{"address":"0x1","title":"Lines · 怪奇 Reader — Mozilla Firefox","focusHistoryID":1},{"address":"0x2","title":"b · 怪奇 Reader","focusHistoryID":2}]`, "0x2"},
 		"other program": {`[{"address":"0x1","title":"a · 怪奇 Readers","focusHistoryID":1}]`, ""},
 		"no address":    {`[{"address":"0x1' })","title":"a · 怪奇 Reader","focusHistoryID":1}]`, ""},
 	} {
-		if got := window([]byte(c.clients)); got != c.want {
-			t.Errorf("%s: %q, want %q", name, got, c.want)
+		if w, _ := find([]byte(c.clients), false); w.Address != c.want {
+			t.Errorf("%s: %q, want %q", name, w.Address, c.want)
 		}
 	}
 }
@@ -24,7 +26,7 @@ func TestWindow(t *testing.T) {
 func TestFocus(t *testing.T) {
 	dir := t.TempDir()
 	t.Setenv("PATH", dir)
-	if focus() {
+	if _, ok := find(clients(), false); ok {
 		t.Error("focus without Hyprland")
 	}
 	script := `#!/bin/sh
@@ -34,7 +36,33 @@ func TestFocus(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, "hyprctl"), []byte(script), 0o700); err != nil { //nolint:gosec // a program
 		t.Fatal(err)
 	}
-	if !focus() {
+	if at, ok := find(clients(), false); !ok || !focus(at) {
 		t.Error("the window was not focused")
+	}
+}
+
+func TestLinesInSight(t *testing.T) {
+	const monitors = `[{"activeWorkspace":{"id":2},"specialWorkspace":{"id":0}},{"activeWorkspace":{"id":5},"specialWorkspace":{"id":-98}}]`
+	const page = `{"address":"0x1","title":"Lines · 怪奇 Reader — Mozilla Firefox","workspace":{"id":%s}%s}`
+	for name, c := range map[string]struct {
+		workspace, more, others string
+		want                    bool
+	}{
+		"beside a game":       {"2", "", `,{"address":"0x2","title":"game","workspace":{"id":2}}`, true},
+		"on the other screen": {"5", "", `,{"address":"0x2","title":"game","fullscreen":2,"workspace":{"id":2}}`, true},
+		"behind a full game":  {"2", "", `,{"address":"0x2","title":"game","fullscreen":2,"workspace":{"id":2}}`, false},
+		"full itself":         {"2", `,"fullscreen":2`, "", true},
+		"other workspace":     {"3", "", "", false},
+		"open scratchpad":     {"-98", "", "", true},
+		"behind in its group": {"2", `,"hidden":true`, "", false},
+	} {
+		all := []byte("[" + fmt.Sprintf(page, c.workspace, c.more) + c.others + "]")
+		w, ok := find(all, true)
+		if !ok || w.Address != "0x1" {
+			t.Fatalf("%s: found %v", name, w)
+		}
+		if got := inSight(w, all, []byte(monitors)); got != c.want {
+			t.Errorf("%s: in sight %v", name, got)
+		}
 	}
 }

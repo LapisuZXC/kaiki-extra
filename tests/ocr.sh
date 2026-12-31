@@ -44,6 +44,19 @@ is "a cancelled selection" "$(cat "$tmp/clip")" keep
 for _ in $(seq 12); do PICTURE=$here/lines.png sh "$script" read & reads="${reads:-} $!"; done; wait $reads
 PICTURE=$here/lines.png sh "$script" read
 is "the history keeps ten" "$(wc -l <"$history")" 10
+
+fake kaiki-reader "[ \"\$1\" = --add-line ] && [ -z \"\${OLD:-}\" ] && cat >$tmp/page"
+rm "$tmp/said"
+PICTURE=$here/lines.png sh "$script" read
+is "the page of lines" "$(cat "$tmp/page")" "$text"
+is "no notification beside the page" "$(cat "$tmp/said" 2>/dev/null)" ""
+OLD=1 PICTURE=$here/lines.png sh "$script" read
+is "a reader without the page" "$(cat "$tmp/said")" "$text"
+rm "$tmp/page" "$tmp/said"
+printf '{"language":"jpn","vertical":false,"history":10,"page":false}' >"$tmp/settings"
+PICTURE=$here/lines.png sh "$script" read
+is "the page is switched off" "$(ls "$tmp/page" 2>/dev/null)$(cat "$tmp/said")" "$text"
+
 sh "$script" clear
 is "nothing is left after a clear" "$(wc -c <"$history")" 0
 exit "$fails"

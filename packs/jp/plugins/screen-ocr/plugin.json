@@ -12,6 +12,7 @@
       ]
     },
     {"key": "vertical", "type": "switch", "title": "Vertical text", "note": "SUPER + J reads columns, with SHIFT lines", "default": false},
+    {"key": "page", "type": "switch", "title": "Show on the page of lines", "note": "In Firefox, where Jiten Reader marks the words", "default": true},
     {"key": "history", "type": "number", "title": "Texts kept", "min": 10, "max": 200, "step": 10, "default": 50}
   ]
 }
