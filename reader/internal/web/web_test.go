@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/netip"
+	"os"
 	"path/filepath"
 	"strings"
 	"sync/atomic"
@@ -200,5 +201,31 @@ func TestPicturesAndMissingBooks(t *testing.T) {
 	}
 	if _, body := s.ask("GET", "/", ""); strings.Contains(body, `"<script>"`) {
 		t.Error("a title is markup")
+	}
+}
+
+func TestAddingFromThePage(t *testing.T) {
+	s := start(t)
+	data, err := os.ReadFile(epubtest.Write(t, filepath.Join(t.TempDir(), "a.epub"), epubtest.Book{Title: "甲", Chapters: []string{"<p>一</p>"}}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	const kind = "application/epub+zip"
+	resp, body := s.ask("POST", "/books?name=%E6%9C%AC.epub", string(data), "Content-Type", kind)
+	var got struct{ ID string }
+	if err := json.Unmarshal([]byte(body), &got); err != nil || resp.StatusCode != 200 {
+		t.Fatalf("%d %s", resp.StatusCode, body)
+	}
+	if resp, _ := s.ask("GET", "/b/"+got.ID, ""); resp.StatusCode != 302 {
+		t.Errorf("the new book: %d", resp.StatusCode)
+	}
+	if _, err := os.Stat(filepath.Join(s.dir, "本.epub")); err != nil {
+		t.Error(err)
+	}
+	if resp, _ := s.ask("POST", "/books?name=x", "no book", "Content-Type", kind); resp.StatusCode != 422 {
+		t.Errorf("no book: %d", resp.StatusCode)
+	}
+	if resp, _ := s.ask("POST", "/books?name=x", string(data), "Content-Type", kind, "Origin", "https://evil.example"); resp.StatusCode != 403 {
+		t.Errorf("another site: %d", resp.StatusCode)
 	}
 }

@@ -110,7 +110,7 @@ function apply() {
   root.dataset.mode = look.mode; root.dataset.space = look.space; root.dataset.reading = look.reading;
   root.style.setProperty("--size", look.size + "px");
   hint(
-    `Space next   ${vertical() ? "H horizontal" : "V vertical"}   T contents   S shelf   F furigana: ${look.reading}   [ ] spacing ${look.space}/5   + − size   ? keys`);
+    `Space next   ${vertical() ? "H horizontal" : "V vertical"}   T contents   S shelf   O add   F furigana: ${look.reading}   [ ] spacing ${look.space}/5   + − size   ? keys`);
   settle();
 }
 function change() { apply(); sendLook(); } // at once: the next page is drawn from it
@@ -157,7 +157,7 @@ addEventListener("keydown", (e) => {
     Space: () => turn(e.shiftKey ? -1 : 1), PageDown: () => turn(1), PageUp: () => turn(-1),
     [next]: () => turn(1), [back]: () => turn(-1), ArrowDown: () => turn(1), ArrowUp: () => turn(-1),
     KeyV: () => { look.mode = "v"; change(); }, KeyH: () => { look.mode = "h"; change(); },
-    KeyT: () => contents(true), KeyS: () => leave("/"),
+    KeyT: () => contents(true), KeyS: () => leave("/"), KeyO: () => pick(),
     KeyF: () => { look.reading = { show: "hover", hover: "hide", hide: "show" }[look.reading]; change(); },
     Slash: () => hint(),
     BracketLeft: spread(-1), BracketRight: spread(1),

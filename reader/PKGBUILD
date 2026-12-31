@@ -1,7 +1,7 @@
 # Maintainer: LapisuZXC
 # Builds the checkout it lies in: cd reader && makepkg -si
 pkgname=kaiki-reader
-pkgver=0.1.1
+pkgver=0.2.0
 pkgrel=1
 pkgdesc='Light novel reader for learners of Japanese: EPUB in Firefox, in the colours of KaikiDE'
 arch=('x86_64' 'aarch64')
