@@ -19,13 +19,13 @@ hl.on("hyprland.start", function()
 end)
 
 -- The script comes with the pack, and the screen-ocr plugin shows what it read.
--- SUPER + J reads in the direction set there, with SHIFT in the other one.
+-- SUPER + J finds the direction of the text itself; SHIFT is for when it erred.
 local function ocr(args)
 	return [[sh "${XDG_CONFIG_HOME:-$HOME/.config}/kaiki-ocr/ocr.sh" read]] .. args
 end
 
 hl.bind("SUPER + J", hl.dsp.exec_cmd(ocr("")), { description = "[Japanese:日本] OCR area" })
-hl.bind("SUPER + SHIFT + J", hl.dsp.exec_cmd(ocr(" other")), { description = "[Japanese:日本] OCR area (other direction, vertical text)" })
+hl.bind("SUPER + SHIFT + J", hl.dsp.exec_cmd(ocr(" other")), { description = "[Japanese:日本] OCR area, when lines and columns were mixed up" })
 hl.bind("SUPER + CTRL + J", hl.dsp.exec_cmd("kaiki ui plugin:screen-ocr"), { description = "[Japanese:日本] OCR history" })
 
 -- The reader is a package of its own, built from kaiki-extra: a pack carries no programs.

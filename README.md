@@ -29,6 +29,7 @@ checkout with `makepkg`. `install.sh` does that.
 
 | Program | What it does |
 |---|---|
+| [kaiki-ocr](ocr/README.md) | The Japanese text of a picture, without furigana and without a network |
 | [kaiki-reader](reader/README.md) | Light novels (`.epub`) in Firefox, with Jiten Reader and the colours of the theme |
 
 ## Dependencies
@@ -39,7 +40,7 @@ lists the packages.
 
 | Pack | KaikiDE | Packages of its own | From KaikiDE's base |
 |---|---|---|---|
-| `jp` | newer than 0.4.0 (plugin `api: 2`) | `fcitx5-im`, `fcitx5-mozc`, `tesseract`, `tesseract-data-jpn`, `tesseract-data-jpn_vert`, `jq`; AUR: `mcomix`; optional: `tesseract-data-eng`; built from this repository: [`kaiki-reader`](reader/README.md) | `grim`, `slurp`, `wl-clipboard`, `libnotify`, `noto-fonts-cjk` |
+| `jp` | newer than 0.4.0 (plugin `api: 2`) | `fcitx5-im`, `fcitx5-mozc`, `jq`; AUR: `mcomix`; built from this repository: [`kaiki-ocr`](ocr/README.md), [`kaiki-reader`](reader/README.md) | `grim`, `slurp`, `wl-clipboard`, `libnotify`, `noto-fonts-cjk` |
 | `nvim` | 0.3 (pack format 2) | `git`, `ripgrep`, `fd`, `lazygit`, `tree-sitter-cli`; at its first start LazyVim downloads its plugins from GitHub | `neovim`, the `neovim` theme target |
 
 The packs do not depend on each other or on a theme repository.
@@ -52,4 +53,4 @@ Each `packs/<name>/` is one pack with its own `pack.json`
 README that records where its files come from and their licenses.
 
 `tests/ocr.sh` runs the OCR script on pictures instead of the screen, in an empty
-home. It needs `tesseract` with the two Japanese data packages and `jq`.
+home. It needs `kaiki-ocr` and `jq`.

@@ -1,0 +1,6 @@
+/src/
+/pkg/
+/*.pkg.tar.*
+/kaiki-ocr
+/*.onnx
+/ocr

@@ -12,7 +12,6 @@ FocusScope {
     property string said: ""
     readonly property string home: Quickshell.env("HOME") || ""
     readonly property string script: (Quickshell.env("XDG_CONFIG_HOME") || home + "/.config") + "/kaiki-ocr/ocr.sh"
-    readonly property bool vertical: kaiki.settings.vertical === true
 
     focus: true
 
@@ -150,8 +149,8 @@ FocusScope {
         Row {
             id: buttons
             spacing: 8
-            PanelButton { kaiki: panel.kaiki; label: "Read lines"; onClicked: panel.read(panel.vertical ? ["other"] : []) }
-            PanelButton { kaiki: panel.kaiki; label: "Read columns"; onClicked: panel.read(panel.vertical ? [] : ["other"]) }
+            PanelButton { kaiki: panel.kaiki; label: "Read"; onClicked: panel.read([]) }
+            PanelButton { kaiki: panel.kaiki; label: "Read in the other direction"; onClicked: panel.read(["other"]) }
             PanelButton { visible: panel.entries.length > 0; kaiki: panel.kaiki; label: "Clear"; onClicked: panel.run(["clear"]) }
         }
 

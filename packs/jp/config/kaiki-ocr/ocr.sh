@@ -2,8 +2,8 @@
 # Screen OCR of the kaiki-jp pack. It is run by the screen-ocr plugin and by the
 # keybinds in hypr/user.d/jp.lua:
 #
-#   ocr.sh read           select an area and read it in the usual direction
-#   ocr.sh read other     the same in the other direction
+#   ocr.sh read           select an area and read it, lines or columns
+#   ocr.sh read other     the same, when the direction was taken wrongly
 #   ocr.sh clear          forget what was read
 set -u
 umask 077
@@ -33,27 +33,10 @@ settings() {
 }
 
 read_area() {
-	for program in jq slurp grim tesseract wl-copy; do need "$program"; done
-	vertical=$(settings '.vertical // false')
-	if [ "${1:-}" = other ]; then
-		[ "$vertical" = true ] && vertical=false || vertical=true
-	fi
-	lang=jpn psm=6
-	[ "$vertical" = true ] && lang=jpn_vert psm=5
-	[ "$(settings '.language // "jpn"')" = jpn+eng ] && lang=$lang+eng
-	have=$(tesseract --list-langs 2>/dev/null)
-	for one in $(printf %s "$lang" | tr + ' '); do
-		printf '%s\n' "$have" | grep -qx "$one" || {
-			say "tesseract-data-$one is not installed, see the kaiki pack apply output"
-			exit 0
-		}
-	done
-
+	for program in jq slurp grim kaiki-ocr wl-copy; do need "$program"; done
 	area=$(slurp) || { say "Cancelled, clipboard unchanged"; exit 0; }
-	# Japanese has no spaces between words: those tesseract puts between glyphs
-	# and lines go, and only the ones between Latin words stay.
-	text=$(grim -g "$area" - | tesseract - - -l "$lang" --psm "$psm" 2>/dev/null |
-		jq -Rrs 'gsub("\\s+"; " ") | gsub("(?<=[^!-~]) | (?=[^!-~])"; "") | gsub("^ | $"; "")')
+	# An empty argument would be one too many.
+	text=$(grim -g "$area" - | kaiki-ocr ${1:+--other}) || { say "Could not read, clipboard unchanged"; exit 0; }
 	[ -n "$text" ] || { say "No text recognized, clipboard unchanged"; exit 0; }
 	printf %s "$text" | wl-copy --type text/plain
 	remember "$text"
@@ -67,11 +50,14 @@ read_area() {
 
 remember() {
 	mkdir -p "$dir"
-	jq -cn --arg text "$1" '{text: $text, at: (now | floor)}' >>"$history"
 	keep=$(settings '.history // 50')
-	if [ "$(wc -l <"$history")" -gt "${keep:-50}" ]; then
-		tail -n "${keep:-50}" "$history" >"$history.new" && mv "$history.new" "$history"
-	fi
+	(
+		flock 9 # two reads at once would cut each other's lines off
+		jq -cn --arg text "$1" '{text: $text, at: (now | floor)}' >>"$history"
+		if [ "$(wc -l <"$history")" -gt "${keep:-50}" ]; then
+			tail -n "${keep:-50}" "$history" >"$history.new" && mv "$history.new" "$history"
+		fi
+	) 9>"$dir/lock"
 }
 
 case "${1:-}" in
