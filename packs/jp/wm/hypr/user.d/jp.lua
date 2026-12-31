@@ -33,7 +33,7 @@ hl.bind(
 	"SUPER + B",
 	hl.dsp.exec_cmd(
 		"if command -v kaiki-reader >/dev/null 2>&1; then kaiki-reader; else "
-			.. [[notify-send -a kaiki "Japanese pack" "kaiki-reader is not installed: run makepkg -si in the folder reader of kaiki-extra"; fi]]
+			.. [[notify-send -a kaiki "Japanese pack" "kaiki-reader is not installed: run install.sh jp of kaiki-extra"; fi]]
 	),
 	{ description = "[Japanese:日本] Light novels: read on" }
 )

@@ -5,11 +5,14 @@ They are not part of a clean install; take what you want. Fan themes live in
 [kaiki-theme-extra](https://github.com/LapisuZXC/kaiki-theme-extra).
 
 ```sh
-kaiki pack list https://github.com/LapisuZXC/kaiki-extra
-kaiki pack apply --pack=<name> https://github.com/LapisuZXC/kaiki-extra
+bash <(curl -fsSL https://raw.githubusercontent.com/LapisuZXC/kaiki-extra/main/install.sh) <name>
 ```
 
-| Pack | `--pack=` | What it brings |
+This one command installs a pack with its packages and programs. It shows what it
+will do and asks once; the same command updates. From a checkout: `./install.sh
+<name>`, with `--dry-run` to only look.
+
+| Pack | `<name>` | What it brings |
 |---|---|---|
 | [kaiki-jp](packs/jp/README.md) | `jp` | Japanese input (fcitx5 + Mozc), CJK fonts, readers, and screen OCR with a history |
 | [kaiki-nvim](packs/nvim/README.md) | `nvim` | LazyVim config that follows the KaikiDE theme |
@@ -22,7 +25,7 @@ prints the plan. A config directory that already holds your own files is skipped
 ## Programs
 
 A pack carries no programs, so ours are packages of their own, built from this
-checkout with `makepkg -si`.
+checkout with `makepkg`. `install.sh` does that.
 
 | Program | What it does |
 |---|---|
@@ -30,7 +33,9 @@ checkout with `makepkg -si`.
 
 ## Dependencies
 
-KaikiDE never installs a pack's packages: it lists them with the command to copy.
+`install.sh` installs these. `kaiki pack apply --pack=<name>
+https://github.com/LapisuZXC/kaiki-extra` alone writes only the pack's files and
+lists the packages.
 
 | Pack | KaikiDE | Packages of its own | From KaikiDE's base |
 |---|---|---|---|
