@@ -3,6 +3,7 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -11,8 +12,10 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"syscall"
+	"time"
 
 	"github.com/LapisuZXC/kaiki-extra/reader/internal/library"
 	"github.com/LapisuZXC/kaiki-extra/reader/internal/peer"
@@ -78,6 +81,10 @@ func show(args []string) error {
 		return err
 	}
 	fmt.Println(web.Origin + path)
+	// A given book still needs a tab; Firefox opens it in the window just focused.
+	if focus() && len(args) == 0 {
+		return nil
+	}
 	return browse(web.Origin + path)
 }
 
@@ -104,6 +111,47 @@ func listen() error {
 		return fmt.Errorf("port %d is taken by another program", web.Port)
 	}
 	return nil
+}
+
+// focus goes to the window that shows the reader, on whatever workspace it is.
+// A reader in a tab behind another one is not found: the window has the title
+// of the tab in front.
+func focus() bool {
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+	out, err := exec.CommandContext(ctx, "hyprctl", "clients", "-j").Output()
+	if err != nil {
+		return false // not Hyprland
+	}
+	at := window(out)
+	if at == "" {
+		return false
+	}
+	call := fmt.Sprintf("hl.dsp.focus({ window = 'address:%s' })", at)
+	out, err = exec.CommandContext(ctx, "hyprctl", "dispatch", call).Output() //nolint:gosec // an address checked by window
+	return err == nil && strings.TrimSpace(string(out)) == "ok"
+}
+
+var address = regexp.MustCompile(`^0x[0-9a-f]+$`)
+
+// window picks the reader's window that was used last.
+func window(clients []byte) string {
+	var all []struct {
+		Address string `json:"address"`
+		Title   string `json:"title"`
+		Used    int    `json:"focusHistoryID"` // 0 is the focused one
+	}
+	if json.Unmarshal(clients, &all) != nil {
+		return ""
+	}
+	found, used := "", 0
+	for _, w := range all {
+		// The browser may add its own name after ours.
+		if strings.Contains(w.Title+" ", web.Mark+" ") && address.MatchString(w.Address) && (found == "" || w.Used < used) {
+			found, used = w.Address, w.Used
+		}
+	}
+	return found
 }
 
 // browse does not wait: a first Firefox runs until it is closed.
