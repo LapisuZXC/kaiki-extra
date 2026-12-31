@@ -236,7 +236,7 @@ func (s *Server) shelf(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// SiteRule is what Jiten Reader takes under "Additional meta".
+// SiteRule is what Jiten Reader takes under "Extra Meta".
 const SiteRule = `[{"host": "` + Origin + `/*", "auto": true, "parseVisibleObserver": true, "addedObserver": {"notifyFor": "[data-p]"}}]`
 
 func (s *Server) setup(w http.ResponseWriter, _ *http.Request) {
