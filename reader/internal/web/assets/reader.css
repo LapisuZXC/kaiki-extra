@@ -1,7 +1,6 @@
 /* The colours come from theme.css, which follows the active KaikiDE theme. */
 :root {
-  --line: var(--border_in); --accent: var(--accent1); --rope: var(--accent2); --learn: var(--warn); --due: var(--muted);
-  --furigana: color-mix(in srgb, var(--fg0) 65%, var(--fg1));
+  --line: var(--border_in); --accent: var(--accent1); --rope: var(--accent2);
   --size: 24px; --top: 36px; --foot: 60px; --side: 64px;
 }
 /* One knob: line pitch, room between paragraphs and between characters. */
@@ -19,7 +18,7 @@ body { font-family: "JetBrainsMono Nerd Font", monospace; }
    for vertical text, to the right for horizontal. The script shifts the text
    by whole screens. */
 #text {
-  position: absolute; font: var(--size)/var(--lead) "Noto Serif CJK JP", serif; letter-spacing: var(--track);
+  position: absolute; font: 500 var(--size)/var(--lead) "Noto Serif CJK JP", serif; color: var(--read-text); letter-spacing: var(--track);
   column-fill: auto; overflow-wrap: anywhere; line-break: strict; orphans: 1; widows: 1; hanging-punctuation: allow-end;
 }
 [data-mode="v"] #text {
@@ -52,20 +51,20 @@ body { font-family: "JetBrainsMono Nerd Font", monospace; }
 #text .dots { text-emphasis: filled sesame; }
 [data-mode="v"] #text .tcy { text-combine-upright: all; }
 /* Small kana need an even stroke: no serifs, more weight, one light colour. */
-#text rt { font: 500 max(.55em, 13px)/1.15 "Noto Sans CJK JP", sans-serif; letter-spacing: 0; color: var(--furigana); }
+#text rt { font: 500 max(.55em, 13px)/1.15 "Noto Sans CJK JP", sans-serif; letter-spacing: 0; color: var(--read-note); }
 [data-reading="hide"] #text rt, [data-reading="hover"] #text rt { visibility: hidden; }
 [data-reading="hover"] #text ruby:hover rt { visibility: visible; }
 
 /* Words marked by Jiten Reader, in the colours of the theme. Its own rules are
    !important, so these are too, and the id makes them win. */
 #text .jiten-word { margin-inline: 0; border-radius: 3px; }
-#text .jiten-word.new { color: var(--rope) !important; -webkit-text-fill-color: var(--rope) !important; }
-#text .jiten-word.young { color: var(--learn) !important; -webkit-text-fill-color: var(--learn) !important; text-decoration: none !important; }
+#text .jiten-word.new { color: var(--read-new) !important; -webkit-text-fill-color: var(--read-new) !important; }
+#text .jiten-word.young { color: var(--read-learning) !important; -webkit-text-fill-color: var(--read-learning) !important; text-decoration: none !important; }
 /* Due says "review me", not "you do not know this": a quiet line, no colour. */
-#text .jiten-word.due { text-decoration: underline 1px solid var(--due) !important; text-underline-offset: 5px; }
+#text .jiten-word.due { text-decoration: underline 2px solid var(--read-due) !important; text-underline-offset: 5px; }
 #text .jiten-word.due:not(.young, .new) { color: inherit !important; -webkit-text-fill-color: currentColor !important; }
 #text .jiten-word:not(.unparsed):hover { background: var(--bg2); }
-#text .jiten-word rt { opacity: 1 !important; color: var(--furigana) !important; -webkit-text-fill-color: var(--furigana) !important; }
+#text .jiten-word rt { opacity: 1 !important; color: var(--read-note) !important; -webkit-text-fill-color: var(--read-note) !important; }
 
 /* Jiten's popup and button take two colours from variables on their root; a rule
    of the page beats the :host rule inside, so they follow the theme too. */

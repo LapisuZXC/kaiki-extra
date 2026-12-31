@@ -19,13 +19,15 @@ import (
 )
 
 // Palette maps the names of KaikiDE's colours to #rrggbb, and "variant" to
-// dark or light.
+// dark or light. The names that start with "read-" are the colours of the text
+// and its marked words.
 type Palette map[string]string
 
 // yomi is KaikiDE's own theme of that name.
 var yomi = Palette{
 	"variant": "dark", "bg0": "#0e0d12", "bg1": "#16141d", "bg2": "#1f1d29", "border_in": "#302d3f",
 	"fg0": "#e6e3f0", "fg1": "#aba6bf", "muted": "#6e6a82", "accent1": "#c4b5dc", "accent2": "#d4a6ad", "warn": "#dec096",
+	"read-text": "#f4f2fa", "read-new": "#f5bfca", "read-learning": "#f5dca6", "read-note": "#c8c2dc", "read-due": "#a596cf",
 }
 
 var colour = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
@@ -86,6 +88,7 @@ func parse(out []byte) (Palette, bool) {
 	var t struct {
 		Variant string            `json:"variant"`
 		Colors  map[string]string `json:"colors"`
+		Reading map[string]string `json:"reading"`
 	}
 	if json.Unmarshal(out, &t) != nil {
 		return nil, false
@@ -95,7 +98,7 @@ func parse(out []byte) (Palette, bool) {
 		p["variant"] = "light"
 	}
 	for k := range yomi {
-		if k == "variant" {
+		if k == "variant" || strings.HasPrefix(k, "read-") {
 			continue
 		}
 		if !colour.MatchString(t.Colors[k]) {
@@ -103,6 +106,7 @@ func parse(out []byte) (Palette, bool) {
 		}
 		p[k] = t.Colors[k]
 	}
+	p.read(t.Reading)
 	return p, true
 }
 

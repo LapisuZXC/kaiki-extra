@@ -4,6 +4,8 @@ Reads Japanese light novels (`.epub`) in Firefox, for people who learn the
 language. The text is real text, so the [Jiten Reader](https://jiten.moe)
 extension can mark and explain its words. The colours follow the active KaikiDE
 theme, Jiten's popup included; without KaikiDE the reader has its own.
+A theme may bring colours for reading (`reading` in its `theme.json`); for any
+other one the reader makes the palette's colours strong enough for small strokes.
 
 ## Install
 
