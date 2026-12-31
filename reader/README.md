@@ -23,7 +23,8 @@ jiten.moe; the reader itself opens no connection to the network.
 ## Use
 
 `kaiki-reader` opens the last book where you left it, `kaiki-reader FILE.epub`
-that book. You can also drop `.epub` files on the page or choose them with `O`.
+that book. If a window already shows the reader, `kaiki-reader` goes to it, on any
+workspace. You can also drop `.epub` files on the page or choose them with `O`.
 The library is the folder `~/Books`: files you put there appear on the
 shelf, and a book opened from elsewhere is copied there. Another folder goes into
 `~/.config/kaiki-reader/config.json`: `{"books": "~/Novels"}`. The page may write

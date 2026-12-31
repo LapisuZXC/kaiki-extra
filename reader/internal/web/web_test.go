@@ -204,6 +204,15 @@ func TestPicturesAndMissingBooks(t *testing.T) {
 	}
 }
 
+func TestEveryPageHasTheMark(t *testing.T) {
+	s := start(t)
+	for _, path := range []string{"/", "/setup", "/b/none"} {
+		if _, body := s.ask("GET", path, ""); !strings.Contains(body, web.Mark+"</title>") {
+			t.Errorf("%s: no mark in the title", path)
+		}
+	}
+}
+
 func TestAddingFromThePage(t *testing.T) {
 	s := start(t)
 	data, err := os.ReadFile(epubtest.Write(t, filepath.Join(t.TempDir(), "a.epub"), epubtest.Book{Title: "甲", Chapters: []string{"<p>一</p>"}}))

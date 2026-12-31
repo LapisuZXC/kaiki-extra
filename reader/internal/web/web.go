@@ -31,6 +31,9 @@ const (
 	Origin = "http://localhost:4747"
 )
 
+// Mark ends the title of every page, so that its window can be found.
+const Mark = " · 怪奇 Reader"
+
 const (
 	cachedBooks = 3
 	maxBook     = 512 << 20 // one with many colour plates has some 100 MB
