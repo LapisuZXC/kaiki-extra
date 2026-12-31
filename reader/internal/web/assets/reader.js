@@ -15,6 +15,8 @@ delete sessionStorage.tab;
 // The clock may have been set back since the last move, so the count goes on.
 let rev = num("rev"), order = num("order"), unsaved = false;
 
+for (const p of text.querySelectorAll("p[data-p]")) if (!p.textContent.trim() && !p.querySelector("img, svg")) p.classList.add("blank");
+
 let page = 0, percent = 0;
 // The first paragraph to begin on this page, or the one that runs on through it
 // and how far: a part of its length, because a look changes how many pages it has.
@@ -90,6 +92,8 @@ async function send() {
 }
 
 function settle() { // the lines moved: stay with the text being read
+  const column = (innerWidth - 4 * 64) / 2; // 64: --side
+  root.dataset.cols = !vertical() && column >= 26 * look.size ? 2 : 1;
   if (atEnd) { show(pages() - 1); remember(); return; }
   const { from, count } = span(text.querySelector(`[data-p="${anchor.para}"]`));
   show(from + Math.floor(anchor.part * count + 1e-3));

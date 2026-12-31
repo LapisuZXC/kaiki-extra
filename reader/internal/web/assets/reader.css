@@ -1,7 +1,8 @@
 /* The colours come from theme.css, which follows the active KaikiDE theme. */
 :root {
   --line: var(--border_in); --accent: var(--accent1); --rope: var(--accent2); --learn: var(--warn); --due: var(--muted);
-  --size: 24px; --top: 56px; --foot: 72px;
+  --furigana: color-mix(in srgb, var(--fg0) 65%, var(--fg1));
+  --size: 24px; --top: 36px; --foot: 60px; --side: 64px;
 }
 /* One knob: line pitch, room between paragraphs and between characters. */
 [data-space="1"] { --lead: 1.8; --gap: 0em; --track: 0em; }
@@ -19,20 +20,27 @@ body { font-family: "JetBrainsMono Nerd Font", monospace; }
    by whole screens. */
 #text {
   position: absolute; font: var(--size)/var(--lead) "Noto Serif CJK JP", serif; letter-spacing: var(--track);
-  column-fill: auto; overflow-wrap: anywhere; line-break: strict; hanging-punctuation: allow-end;
+  column-fill: auto; overflow-wrap: anywhere; line-break: strict; orphans: 1; widows: 1; hanging-punctuation: allow-end;
 }
 [data-mode="v"] #text {
-  writing-mode: vertical-rl; top: var(--top); left: 96px; width: calc(100vw - 192px);
+  writing-mode: vertical-rl; top: var(--top); left: var(--side); width: calc(100vw - 2 * var(--side));
   height: calc(100vh - var(--top) - var(--foot));
   column-width: calc(100vh - var(--top) - var(--foot)); column-gap: calc(var(--top) + var(--foot));
 }
 [data-mode="h"] #text {
-  --measure: min(calc(var(--size) * 32), calc(100vw - 192px));
+  --measure: min(calc(var(--size) * 46), calc(100vw - 2 * var(--side)));
   writing-mode: horizontal-tb; top: var(--top); left: calc((100vw - var(--measure)) / 2); width: var(--measure);
   height: calc(100vh - var(--top) - var(--foot));
   column-width: var(--measure); column-gap: calc(100vw - var(--measure));
 }
+/* A wide window is an open book: two columns, each with half of the screen. */
+[data-mode="h"][data-cols="2"] #text {
+  --measure: min(calc(var(--size) * 40), calc(50vw - 2 * var(--side)));
+  left: calc((50vw - var(--measure)) / 2); width: calc(50vw + var(--measure)); column-gap: calc(50vw - var(--measure));
+}
 #text p, #text li, #text dd, #text dt { margin: 0; margin-block-end: var(--gap); text-indent: 0; }
+/* An empty paragraph parts two scenes. It is only a margin, which a new page drops. */
+#text .blank { margin-block-end: calc(var(--gap) + 1.8em); } #text .blank br { display: none; }
 #text :is(h1, h2, h3, h4) { font-size: 1.45em; font-weight: 400; line-height: 1.6; margin: 0; margin-block-end: 1.4em; break-after: avoid; }
 #text ol, #text ul { list-style: none; margin: 0; padding: 0; }
 #text a { color: var(--accent); text-decoration: none; }
@@ -43,7 +51,8 @@ body { font-family: "JetBrainsMono Nerd Font", monospace; }
 #text .strong { font-weight: 700; } #text .gothic { font-family: "Noto Sans CJK JP", sans-serif; }
 #text .dots { text-emphasis: filled sesame; }
 [data-mode="v"] #text .tcy { text-combine-upright: all; }
-#text rt { font-size: .45em; letter-spacing: 0; color: var(--fg1); }
+/* Small kana need an even stroke: no serifs, more weight, one light colour. */
+#text rt { font: 500 max(.55em, 13px)/1.15 "Noto Sans CJK JP", sans-serif; letter-spacing: 0; color: var(--furigana); }
 [data-reading="hide"] #text rt, [data-reading="hover"] #text rt { visibility: hidden; }
 [data-reading="hover"] #text ruby:hover rt { visibility: visible; }
 
@@ -56,7 +65,7 @@ body { font-family: "JetBrainsMono Nerd Font", monospace; }
 #text .jiten-word.due { text-decoration: underline 1px solid var(--due) !important; text-underline-offset: 5px; }
 #text .jiten-word.due:not(.young, .new) { color: inherit !important; -webkit-text-fill-color: currentColor !important; }
 #text .jiten-word:not(.unparsed):hover { background: var(--bg2); }
-#text .jiten-word rt { opacity: .7; }
+#text .jiten-word rt { opacity: 1 !important; color: var(--furigana) !important; -webkit-text-fill-color: var(--furigana) !important; }
 
 /* Jiten's popup and button take two colours from variables on their root; a rule
    of the page beats the :host rule inside, so they follow the theme too. */
@@ -66,7 +75,7 @@ body { font-family: "JetBrainsMono Nerd Font", monospace; }
    finds no text in them to send or to mark. */
 [data-t]::before { content: attr(data-t); }
 
-footer { position: fixed; inset: auto 96px 0; height: 44px; font-size: 12px; color: var(--fg1); display: flex; justify-content: space-between; align-items: center; background: var(--bg0); white-space: pre; }
+footer { position: fixed; inset: auto var(--side) 0; height: 44px; font-size: 12px; color: var(--fg1); display: flex; justify-content: space-between; align-items: center; background: var(--bg0); white-space: pre; }
 #bar { position: absolute; inset: 0 0 auto; height: 1px; background: var(--line); }
 #bar i { position: absolute; top: -1px; height: 3px; background: var(--accent); }
 [data-mode="v"] #bar i { right: 0; } [data-mode="h"] #bar i { left: 0; }
