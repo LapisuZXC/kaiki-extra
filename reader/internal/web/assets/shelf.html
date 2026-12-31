@@ -17,6 +17,6 @@
 {{range $s := .Series}}<h2 data-t="{{$s}}"></h2>
 <ul>{{range in $s $.Books}}<li>{{if .Err}}<div class="book bad"><b data-t="{{.Title}}"></b><small data-t="{{.Err}}"></small></div>{{else}}<a class="book" href="/b/{{.ID}}" aria-label="{{.Title}}"><b data-t="{{.Title}}"></b><small data-t="{{.Author}}"></small><em data-t="{{with index $.Percent .ID}}{{.}} %{{end}}"></em></a>{{end}}</li>{{end}}</ul>
 {{else}}<h1>No books yet</h1>{{end}}
-<footer>↑ ↓ choose · Enter open · O add books · <a class="link" href="/setup">Set up Jiten Reader</a></footer>
+<footer>↑ ↓ choose · Enter open · O add books · <a class="link" href="/lines">Lines read off the screen</a> · <a class="link" href="/setup">Set up Jiten Reader</a></footer>
 </main></body>
 </html>

@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/LapisuZXC/kaiki-extra/reader/internal/library"
+	"github.com/LapisuZXC/kaiki-extra/reader/internal/lines"
 	"github.com/LapisuZXC/kaiki-extra/reader/internal/peer"
 	"github.com/LapisuZXC/kaiki-extra/reader/internal/state"
 	"github.com/LapisuZXC/kaiki-extra/reader/internal/theme"
@@ -50,9 +51,14 @@ func serve(files []*os.File) error {
 	if err != nil {
 		return err
 	}
+	ln, err := lines.Open(filepath.Join(keep, "lines.json"))
+	if err != nil {
+		return err
+	}
 	s := &web.Server{
 		Library: library.Open(dir, filepath.Join(keep, "books.json")),
 		State:   st,
+		Lines:   ln,
 		Theme:   theme.New(filepath.Join(os.Getenv("XDG_RUNTIME_DIR"), "kaiki.sock")),
 		Owner:   peer.UID,
 		UID:     os.Getuid(),

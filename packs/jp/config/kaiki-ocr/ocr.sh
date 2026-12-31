@@ -57,6 +57,11 @@ read_area() {
 	[ -n "$text" ] || { say "No text recognized, clipboard unchanged"; exit 0; }
 	printf %s "$text" | wl-copy --type text/plain
 	remember "$text"
+	# The page of the reader shows it, where a dictionary can mark the words. The
+	# notification is for those who have no reader, an old one or no wish for it.
+	if [ "$(settings '.page != false')" != false ] && command -v kaiki-reader >/dev/null 2>&1; then
+		printf %s "$text" | kaiki-reader --add-line >/dev/null 2>&1 && return
+	fi
 	say "$text"
 }
 

@@ -53,8 +53,8 @@ fcitx5 autostart raise a notification that names the missing program.
 | `SUPER + CTRL + J` | The window with what was read |
 | `SUPER + B` | The last light novel, where you left it |
 
-Select the area; the recognized text goes to the clipboard and into a
-notification, with the spaces and line breaks tesseract adds removed. A
+Select the area; the recognized text goes to the clipboard and onto the page of
+lines, with the spaces and line breaks tesseract adds removed. A
 cancelled selection or an empty result leaves the clipboard as it was. The binds
 show in the keybind reference (`SUPER + /`) under "Japanese", with the mark 日本.
 
@@ -68,6 +68,17 @@ Once, follow <http://localhost:4747/setup> to set up Jiten Reader. Put books int
 `~/Books`; more is in [its README](../../reader/README.md). The screen OCR stays
 for manga, games and pictures.
 
+### The page of lines
+
+What `SUPER + J` reads appears in a Firefox window, the newest line in the middle,
+where Jiten Reader marks and explains the words as in a book. Put the window beside
+a game: while you can see it, the keyboard stays with the game. When you cannot,
+`SUPER + J` goes to it, or opens it.
+
+Jiten Reader sends the lines you see to jiten.moe. Settings → **Parts** → Screen
+OCR → **Show on the page of lines** turns the page off; the text then comes in a
+notification and stays on your machine.
+
 ### The window with what was read
 
 `SUPER + CTRL + J` opens it, the newest text first. In it
@@ -78,15 +89,14 @@ for manga, games and pictures.
 - **Texts kept:** 10 to 200.
 
 The texts are kept in `~/.local/state/kaiki-ocr/history.jsonl`, readable only by
-you. **Clear** in the window empties it; removing the pack leaves it. Nothing is
-sent anywhere.
+you. **Clear** in the window empties it; removing the pack leaves it. The page of
+lines keeps its own 200 lines: `X` removes one there, `Shift + X` all.
 
 `kaiki plugin disable screen-ocr` takes the window and its key away.
 `SUPER + J` keeps working: it runs the script itself.
 
-KaikiDE's default keybinds put "toggle split" on `SUPER + J`; this is being
-changed in the KaikiDE core. Until then, or if you have your own `SUPER + J`
-bind, both actions run on one key press: remove one of the two binds.
+If you have your own `SUPER + J` bind, both actions run on one key press: remove
+one of the two binds.
 
 ## Good to know
 

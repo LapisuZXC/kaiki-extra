@@ -1,0 +1,31 @@
+/* How Japanese text looks on every page that shows it, in #text. */
+/* One knob: line pitch, room between paragraphs and between characters. */
+[data-space="1"] { --lead: 1.8; --gap: 0em; --track: 0em; }
+[data-space="2"] { --lead: 2.1; --gap: .5em; --track: .02em; }
+[data-space="3"] { --lead: 2.5; --gap: 1.1em; --track: .05em; }
+[data-space="4"] { --lead: 2.9; --gap: 1.6em; --track: .08em; }
+[data-space="5"] { --lead: 3.4; --gap: 2.2em; --track: .12em; }
+
+/* Small kana need an even stroke: no serifs, more weight, one light colour. */
+#text rt { font: 500 max(.55em, 13px)/1.15 "Noto Sans CJK JP", sans-serif; letter-spacing: 0; color: var(--read-note); }
+[data-reading="hide"] #text rt, [data-reading="hover"] #text rt { visibility: hidden; }
+[data-reading="hover"] #text ruby:hover rt { visibility: visible; }
+
+/* Words marked by Jiten Reader, in the colours of the theme. Its own rules are
+   !important, so these are too, and the id makes them win. */
+#text .jiten-word { margin-inline: 0; border-radius: 3px; }
+#text .jiten-word.new { color: var(--read-new) !important; -webkit-text-fill-color: var(--read-new) !important; }
+#text .jiten-word.young { color: var(--read-learning) !important; -webkit-text-fill-color: var(--read-learning) !important; text-decoration: none !important; }
+/* Due says "review me", not "you do not know this": a quiet line, no colour. */
+#text .jiten-word.due { text-decoration: underline 2px solid var(--read-due) !important; text-underline-offset: 5px; }
+#text .jiten-word.due:not(.young, .new) { color: inherit !important; -webkit-text-fill-color: currentColor !important; }
+#text .jiten-word:not(.unparsed):hover { background: var(--bg2); }
+#text .jiten-word rt { opacity: 1 !important; color: var(--read-note) !important; -webkit-text-fill-color: var(--read-note) !important; }
+
+/* Jiten's popup and button take two colours from variables on their root; a rule
+   of the page beats the :host rule inside, so they follow the theme too. */
+#ajb-popup, #ajb-status-bar { --jiten-bg: var(--bg1); --jiten-accent: var(--accent); }
+
+/* Labels are drawn from attributes: a dictionary that parses the whole page
+   finds no text in them to send or to mark. */
+[data-t]::before { content: attr(data-t); }

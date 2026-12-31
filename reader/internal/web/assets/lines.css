@@ -1,0 +1,21 @@
+/* The newest line stands in the middle of the screen, the ones before it step
+   back. The colours come from theme.css, which follows the KaikiDE theme. */
+:root { --accent: var(--accent1); }
+* { box-sizing: border-box; }
+html { background: var(--bg0); scrollbar-width: none; }
+body { margin: 0; color: var(--fg0); font: 12px/1.6 "JetBrainsMono Nerd Font", monospace; transition: background-color .4s, color .4s; }
+/* Half a screen above and below: the first and the last line reach the middle too. */
+#text { max-width: calc(var(--size) * 36); margin: 0 auto; padding: 42vh 40px 46vh; font: 500 var(--size)/var(--lead) "Noto Serif CJK JP", serif; letter-spacing: var(--track); color: var(--read-text); overflow-wrap: anywhere; line-break: strict; }
+#text p { margin: 0; padding: .3em .9em; border-inline-start: 2px solid transparent; white-space: pre-line; opacity: .5; cursor: pointer; transition: opacity .3s ease, border-color .3s ease; }
+#text p + p { margin-top: calc(var(--gap) * .5); }
+#text p:hover { opacity: .8; }
+#text p.now { opacity: 1; border-color: var(--accent); cursor: auto; }
+#text p.new { animation: come .4s cubic-bezier(.2, .8, .2, 1); }
+@keyframes come { from { opacity: 0; transform: translateY(.6em); } }
+#none { position: fixed; inset: 0; margin: 0; display: grid; place-content: center; gap: 8px; text-align: center; color: var(--fg1); }
+#none[hidden] { display: none; }
+#none b { font-size: 15px; font-weight: 400; color: var(--fg0); }
+/* To the left: Jiten's button stands in the middle. */
+footer { position: fixed; inset: auto 0 0; padding: 14px 24px; font-size: 11px; color: var(--fg1); white-space: pre; background: linear-gradient(transparent, var(--bg0) 60%); }
+@media (max-width: 700px) { #text { padding-inline: 12px; } footer { white-space: pre-wrap; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }

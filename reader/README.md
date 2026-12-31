@@ -45,6 +45,15 @@ add `[Service]` and `ReadWritePaths=%h/Novels`.
 | `+` `-` | size |
 | `?` | shows the keys |
 
+### Lines from outside the books
+
+<http://localhost:4747/lines> shows single texts, the newest in the middle, for the
+same dictionary. `kaiki-reader --lines` opens it in a window of its own;
+`kaiki-reader --add-line` first puts the text on its input there. The screen OCR of
+the Japanese pack does that. `J` and `K` move, `C` copies a line, `X` removes it,
+`Shift + X` removes all. The last 200 are kept, in
+`~/.local/state/kaiki-reader/lines.json`.
+
 At the end of a volume the next one is offered when its number is certain: from
 the book's own data, or from titles like 物語 2. If yours do not say, put the
 series into a folder of its own and a number into the file names.
