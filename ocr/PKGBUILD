@@ -1,0 +1,36 @@
+# Maintainer: LapisuZXC
+# Builds the checkout it lies in: cd ocr && makepkg -si
+pkgname=kaiki-ocr
+pkgver=0.1.0
+pkgrel=1
+pkgdesc='Reads Japanese text in a picture, without furigana and without a network'
+arch=('x86_64' 'aarch64')
+url='https://github.com/LapisuZXC/kaiki-extra'
+license=('MIT' 'LGPL-3.0-only') # the program; the models
+depends=('glibc' 'onnxruntime' 'tesseract' 'tesseract-data-jpn_vert')
+makedepends=('go')
+options=('!debug')
+_find=a9cffa4f60cbf72ddb87edf19c6f98a01cd042e6
+_read=a28cf5874dc2438ebb1c86336be26bcec51e3375
+source=("https://huggingface.co/rtr46/meiki.text.detect.v0/resolve/$_find/meiki.text.detect.v0.1.960x544.onnx"
+        "https://huggingface.co/rtr46/meiki.txt.recognition.v0/resolve/$_read/meiki.text.rec.v0.960x32.onnx")
+sha256sums=('40b6a016667745cae7d3055929ae3b8b1e7716aac795f5904cd3c2c7c3b8404b'
+            '3e96bc772fbee9717e536a6353032bb944c3382dd2f6960ef4890decda43b000')
+
+build() {
+  cd "$startdir"
+  # Not /tmp: it may be small, or closed to programs.
+  GOTMPDIR="$srcdir" CGO_ENABLED=1 go build -trimpath -buildvcs=false -buildmode=pie -ldflags='-s -w' -o "$srcdir/kaiki-ocr" .
+}
+
+check() {
+  cd "$startdir"
+  GOTMPDIR="$srcdir" CGO_ENABLED=1 go test .
+}
+
+package() {
+  cd "$startdir"
+  install -Dm755 "$srcdir/kaiki-ocr" "$pkgdir/usr/bin/kaiki-ocr"
+  install -Dm644 -t "$pkgdir/usr/share/kaiki-ocr" "$srcdir"/*.onnx
+  install -Dm644 -t "$pkgdir/usr/share/licenses/kaiki-ocr" LICENSE
+}

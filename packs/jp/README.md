@@ -29,9 +29,9 @@ protocol, as fcitx5 recommends.
 |---|---|---|
 | `extra` (`packages/pkg_user.lst`) | `fcitx5-im` (a group: `fcitx5`, `fcitx5-configtool`, `fcitx5-gtk`, `fcitx5-qt`), `fcitx5-mozc` | input |
 | `extra` (`packages/pkg_user.lst`) | `noto-fonts-cjk` | fonts |
-| `extra` (`packages/pkg_user.lst`) | `tesseract`, `tesseract-data-jpn`, `tesseract-data-jpn_vert` | screen OCR |
 | `extra` (`packages/pkg_user.lst`) | `jq` | the OCR history and settings |
 | this repository, [`reader/`](../../reader/README.md) | `kaiki-reader` | light novels (`.epub`) |
+| this repository, [`ocr/`](../../ocr/README.md) | `kaiki-ocr`; it brings `onnxruntime` and `tesseract` | screen OCR |
 | AUR (`packages/pkg_aur.lst`) | `mcomix` | manga and comics |
 | KaikiDE's base, already installed | `grim`, `slurp`, `wl-clipboard`, `libnotify` (`notify-send`) | used by the OCR binds |
 
@@ -48,13 +48,13 @@ fcitx5 autostart raise a notification that names the missing program.
 
 | Keys | Action |
 |---|---|
-| `SUPER + J` | OCR a screen area, horizontal text (`tesseract -l jpn --psm 6`) |
-| `SUPER + SHIFT + J` | OCR a screen area in the other direction: vertical text (`tesseract -l jpn_vert --psm 5`) |
+| `SUPER + J` | OCR a screen area, lines or columns |
+| `SUPER + SHIFT + J` | The same, when lines were taken for columns or columns for lines |
 | `SUPER + CTRL + J` | The window with what was read |
 | `SUPER + B` | The last light novel, where you left it |
 
 Select the area; the recognized text goes to the clipboard and onto the page of
-lines, with the spaces and line breaks tesseract adds removed. A
+lines, without furigana. A
 cancelled selection or an empty result leaves the clipboard as it was. The binds
 show in the keybind reference (`SUPER + /`) under "Japanese", with the mark 日本.
 
@@ -84,8 +84,6 @@ notification and stays on your machine.
 `SUPER + CTRL + J` opens it, the newest text first. In it
 `Enter` or a click copies a text again. Settings → **Parts** → Screen OCR has:
 
-- **Language:** Japanese, or Japanese and English (needs `tesseract-data-eng`).
-- **Vertical text:** swaps the two directions, for manga and novels.
 - **Texts kept:** 10 to 200.
 
 The texts are kept in `~/.local/state/kaiki-ocr/history.jsonl`, readable only by

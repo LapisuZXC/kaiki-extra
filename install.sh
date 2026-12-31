@@ -5,7 +5,7 @@ set -euo pipefail
 
 REPO=https://github.com/LapisuZXC/kaiki-extra
 # Programs of this repository that belong to a pack; a pack cannot carry them.
-declare -A PROGRAMS=([jp]=reader)
+declare -A PROGRAMS=([jp]="ocr reader")
 
 usage() {
 	cat <<'USAGE'
@@ -58,13 +58,13 @@ names() {
 }
 mapfile -t packages < <(names "$root/packs/$pack/packages/pkg_user.lst")
 mapfile -t aur < <(names "$root/packs/$pack/packages/pkg_aur.lst")
-program=${PROGRAMS[$pack]:-}
+read -ra programs <<<"${PROGRAMS[$pack]:-}"
 
 step "This is what the pack $pack changes"
 kaiki pack apply --dry-run --pack="$pack" "$root" | quiet
 echo
 [[ ${#packages[@]} -eq 0 ]] || echo "Arch packages (sudo pacman): ${packages[*]}"
-[[ -z $program ]] || echo "Our program, built here: kaiki-$program"
+[[ ${#programs[@]} -eq 0 ]] || echo "Our programs, built here: ${programs[*]/#/kaiki-}"
 [[ $pack != jp ]] || echo ".epub files will open in kaiki-reader"
 [[ -z $dry ]] || exit 0
 if [[ -z $yes ]]; then
@@ -79,10 +79,10 @@ if [[ ${#packages[@]} -gt 0 ]]; then
 		die "pacman failed. Often the system is out of date: run 'sudo pacman -Syu', then this again"
 fi
 
-if [[ -n $program ]]; then
+for program in "${programs[@]}"; do
 	step "kaiki-$program"
 	(cd "$root/$program" && makepkg --syncdeps --install --force --noconfirm) || die "kaiki-$program was not installed"
-fi
+done
 
 step "The pack"
 kaiki pack apply --yes --pack="$pack" "$root" | quiet
