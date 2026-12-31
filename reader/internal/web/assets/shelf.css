@@ -19,3 +19,4 @@ pre { padding: 14px 18px; white-space: pre-wrap; overflow-wrap: anywhere; }
 ol { padding-left: 1.6em; display: grid; gap: 10px; }
 button { font: inherit; color: var(--bg0); background: var(--accent1); border: 0; border-radius: 4px; padding: 6px 16px; cursor: pointer; }
 .link { color: var(--accent1); } footer { margin-top: 48px; color: var(--muted); font-size: 12px; }
+.add { margin: 20px 0 0; }

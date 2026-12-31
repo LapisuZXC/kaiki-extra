@@ -1,0 +1,2 @@
+#drop[hidden] { display: none; }
+#drop { position: fixed; inset: 20px; z-index: 9; display: grid; place-content: center; text-align: center; white-space: pre-wrap; pointer-events: none; font: 18px/1.7 "JetBrainsMono Nerd Font", "Noto Sans CJK JP", monospace; color: var(--fg0); background: color-mix(in srgb, var(--bg0) 90%, transparent); border: 2px dashed var(--accent1); border-radius: 4px; }

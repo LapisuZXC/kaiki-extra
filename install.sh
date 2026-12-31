@@ -88,6 +88,7 @@ step "The pack"
 kaiki pack apply --yes --pack="$pack" "$root" | quiet
 
 if [[ $pack == jp ]]; then
+	mkdir -p ~/Books # the reader may write only there, and only if it exists
 	xdg-mime default kaiki-reader.desktop application/epub+zip
 	# An update brings a new program: the next page starts it.
 	systemctl --user daemon-reload

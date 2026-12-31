@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"hash"
 	"io"
 	"io/fs"
 	"os"
@@ -16,6 +17,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/LapisuZXC/kaiki-extra/reader/internal/atomicfile"
 	"github.com/LapisuZXC/kaiki-extra/reader/internal/epub"
@@ -175,28 +178,59 @@ func Hash(path string) (string, error) {
 	if _, err := io.Copy(h, f); err != nil {
 		return "", err
 	}
-	return hex.EncodeToString(h.Sum(nil))[:32], nil
+	return idOf(h), nil
 }
 
-// Add copies a book into the library unless the same content is there, and
-// returns its id. The original is not touched.
+func idOf(h hash.Hash) string { return hex.EncodeToString(h.Sum(nil))[:32] }
+
+// Add copies a file into the library, as Put does. The original is not touched.
 func (l *Library) Add(path string) (string, error) {
-	info, err := os.Stat(path)
+	info, err := os.Stat(path) // before opening: a pipe would wait for ever
 	if err != nil {
 		return "", err
 	}
 	if !info.Mode().IsRegular() {
 		return "", errors.New("not a file")
 	}
-	b, err := epub.Open(path) // the whole book: a bad one is refused here
+	f, err := os.Open(path) //nolint:gosec // the user's own book
 	if err != nil {
 		return "", err
+	}
+	defer func() { _ = f.Close() }()
+	return l.Put(f, filepath.Base(path))
+}
+
+// ErrClosed says the folder cannot be written to.
+var ErrClosed = errors.New("the books folder cannot be written to")
+
+// BadBook is a file that is no readable book.
+type BadBook struct{ Err error }
+
+func (b BadBook) Error() string { return b.Err.Error() }
+func (b BadBook) Unwrap() error { return b.Err }
+
+// Put writes a book into the library under a name like the one given, unless the
+// same content is there, and returns its id.
+func (l *Library) Put(r io.Reader, name string) (string, error) {
+	if err := os.MkdirAll(l.dir, 0o755); err != nil { //nolint:gosec // a folder like any other in the home
+		return "", fmt.Errorf("%w: %w", ErrClosed, err)
+	}
+	tmp, err := os.CreateTemp(l.dir, ".adding-*")
+	if err != nil {
+		return "", fmt.Errorf("%w: %w", ErrClosed, err)
+	}
+	defer func() { _ = os.Remove(tmp.Name()) }()
+	h := sha256.New()
+	_, err = io.Copy(io.MultiWriter(tmp, h), r)
+	if err = errors.Join(err, tmp.Chmod(0o644), tmp.Close()); err != nil {
+		return "", err
+	}
+	b, err := epub.Open(tmp.Name()) // the whole book: a bad one is refused here
+	if err != nil {
+		return "", BadBook{err}
 	}
 	_ = b.Close()
-	id, err := Hash(path)
-	if err != nil {
-		return "", err
-	}
+	id := idOf(h)
 	books, err := l.Books(nil)
 	if err != nil {
 		return "", err
@@ -204,29 +238,30 @@ func (l *Library) Add(path string) (string, error) {
 	if slices.ContainsFunc(books, func(b Book) bool { return b.ID == id }) {
 		return id, nil
 	}
-	if err := os.MkdirAll(l.dir, 0o755); err != nil { //nolint:gosec // a folder like any other in the home
-		return "", err
-	}
-	return id, copyIn(path, l.dir)
+	return id, settle(tmp.Name(), l.dir, stem(name))
 }
 
-// copyIn never replaces a file: a taken name gets a number.
-func copyIn(path, dir string) error {
-	src, err := os.Open(path) //nolint:gosec // the user's own book
-	if err != nil {
-		return err
+// stem makes a visible file name of what a person or a web page calls the book.
+func stem(name string) string {
+	name = strings.Map(func(r rune) rune {
+		if r == '/' || unicode.IsControl(r) || r == unicode.ReplacementChar {
+			return '_'
+		}
+		return r
+	}, strings.TrimSuffix(name, filepath.Ext(name)))
+	name = strings.TrimSpace(strings.TrimLeft(name, ". "))
+	for len(name) > 200 { // the system takes 255 bytes
+		_, last := utf8.DecodeLastRuneInString(name)
+		name = name[:len(name)-last]
 	}
-	defer func() { _ = src.Close() }()
-	tmp, err := os.CreateTemp(dir, ".adding-*")
-	if err != nil {
-		return err
+	if name == "" {
+		return "book"
 	}
-	defer func() { _ = os.Remove(tmp.Name()) }()
-	_, err = io.Copy(tmp, src)
-	if err = errors.Join(err, tmp.Chmod(0o644), tmp.Close()); err != nil {
-		return err
-	}
-	stem := strings.TrimSuffix(filepath.Base(path), filepath.Ext(path))
+	return name
+}
+
+// settle never replaces a file: a taken name gets a number.
+func settle(tmp, dir, stem string) error {
 	for i := 1; i < 100; i++ {
 		name := stem + ".epub"
 		if i > 1 {
@@ -241,7 +276,7 @@ func copyIn(path, dir string) error {
 			return err
 		}
 		_ = hold.Close()
-		if err := os.Rename(tmp.Name(), hold.Name()); err != nil {
+		if err := os.Rename(tmp, hold.Name()); err != nil {
 			_ = os.Remove(hold.Name())
 			return err
 		}

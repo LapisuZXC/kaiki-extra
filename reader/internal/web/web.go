@@ -31,7 +31,11 @@ const (
 	Origin = "http://localhost:4747"
 )
 
-const cachedBooks = 3
+const (
+	cachedBooks = 3
+	maxBook     = 512 << 20 // one with many colour plates has some 100 MB
+	bookType    = "application/epub+zip"
+)
 
 //go:embed assets
 var assets embed.FS
@@ -84,7 +88,7 @@ func (s *Server) ConnContext(ctx context.Context, c net.Conn) context.Context {
 // Handler returns the whole site behind its checks.
 func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
-	for _, name := range []string{"reader.css", "reader.js", "shelf.css", "shelf.js", "theme.js"} {
+	for _, name := range []string{"reader.css", "reader.js", "shelf.css", "shelf.js", "theme.js", "add.js", "add.css"} {
 		mux.HandleFunc("GET /"+name, func(w http.ResponseWriter, r *http.Request) {
 			http.ServeFileFS(w, r, assets, "assets/"+name)
 		})
@@ -97,6 +101,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /b/{id}/image/{name...}", s.image)
 	mux.HandleFunc("PUT /b/{id}/place", s.place)
 	mux.HandleFunc("PUT /look", s.look)
+	mux.HandleFunc("POST /books", s.add)
 	mux.HandleFunc("GET /theme.css", s.colours)
 	mux.HandleFunc("GET /events", s.events)
 	return guard(mux)
@@ -132,7 +137,9 @@ func guard(next http.Handler) http.Handler {
 			http.Redirect(w, r, Origin+r.URL.EscapedPath(), http.StatusFound)
 			return
 		}
-		if !read && (r.Header.Get("Origin") != Origin || r.Header.Get("Content-Type") != "application/json") {
+		// Neither type can be sent by a form of another site.
+		kind := r.Header.Get("Content-Type")
+		if !read && (r.Header.Get("Origin") != Origin || kind != "application/json" && kind != bookType) {
 			refuse("not for other sites")
 			return
 		}
@@ -362,6 +369,26 @@ func (s *Server) place(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(code)
 	_ = json.NewEncoder(w).Encode(map[string]any{"rev": now.Rev, "chapter": now.Chapter})
+}
+
+// add takes a book that was dropped on a page or chosen in its dialog.
+func (s *Server) add(w http.ResponseWriter, r *http.Request) {
+	id, err := s.Library.Put(http.MaxBytesReader(w, r.Body, maxBook), r.URL.Query().Get("name"))
+	var bad library.BadBook
+	var large *http.MaxBytesError
+	switch {
+	case errors.As(err, &bad):
+		http.Error(w, bad.Error(), http.StatusUnprocessableEntity)
+	case errors.As(err, &large):
+		http.Error(w, "the file is too large", http.StatusRequestEntityTooLarge)
+	case errors.Is(err, library.ErrClosed):
+		http.Error(w, "the reader may not write to "+s.Library.Dir()+": open the file with kaiki-reader instead", http.StatusInternalServerError)
+	case err != nil:
+		http.Error(w, "the book could not be saved", http.StatusInternalServerError)
+	default:
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]string{"id": id})
+	}
 }
 
 func (s *Server) look(w http.ResponseWriter, r *http.Request) {

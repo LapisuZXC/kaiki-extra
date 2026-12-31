@@ -23,9 +23,12 @@ jiten.moe; the reader itself opens no connection to the network.
 ## Use
 
 `kaiki-reader` opens the last book where you left it, `kaiki-reader FILE.epub`
-that book. The library is the folder `~/Books`: files you put there appear on the
+that book. You can also drop `.epub` files on the page or choose them with `O`.
+The library is the folder `~/Books`: files you put there appear on the
 shelf, and a book opened from elsewhere is copied there. Another folder goes into
-`~/.config/kaiki-reader/config.json`: `{"books": "~/Novels"}`.
+`~/.config/kaiki-reader/config.json`: `{"books": "~/Novels"}`. The page may write
+to `~/Books` only; for another folder run `systemctl --user edit kaiki-reader` and
+add `[Service]` and `ReadWritePaths=%h/Novels`.
 
 | Key | |
 |---|---|
@@ -33,6 +36,7 @@ shelf, and a book opened from elsewhere is copied there. Another folder goes int
 | `V` / `H` | vertical / horizontal text |
 | `T` | contents |
 | `S` | shelf |
+| `O` | add books from files |
 | `F` | furigana: shown, under the mouse, hidden |
 | `[` `]` | spacing, 5 steps |
 | `+` `-` | size |
@@ -53,7 +57,7 @@ series into a folder of its own and a number into the file names.
   anything; a link from one can only show a page.
 - **Books are not trusted.** Scripts and foreign links are dropped, nothing is
   unpacked to disk, the size is bounded, and the server can write nothing but its
-  own state.
+  own state and `~/Books`.
 - **Not read:** books with copy protection. Only one logged-in user at a time can
   have port 4747.
 

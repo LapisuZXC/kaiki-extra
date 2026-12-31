@@ -1,8 +1,11 @@
 package library_test
 
 import (
+	"bytes"
+	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/LapisuZXC/kaiki-extra/reader/internal/epubtest"
@@ -120,5 +123,38 @@ func TestAdd(t *testing.T) {
 	}
 	if _, err := l.Add(from); err == nil {
 		t.Error("a folder was added")
+	}
+}
+
+func TestPutTakesNoPathFromAName(t *testing.T) {
+	data, err := os.ReadFile(book(t, filepath.Join(t.TempDir(), "a.epub"), "甲", "一"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, want := range map[string]string{
+		"本.epub":                          "本.epub",
+		"../../.bashrc":                   "_.._.epub",
+		"..":                              "book.epub",
+		".hidden.epub":                    "hidden.epub",
+		"":                                "book.epub",
+		"a\nb\x00.epub":                   "a_b_.epub",
+		strings.Repeat("本", 90) + ".epub": strings.Repeat("本", 66) + ".epub",
+	} {
+		dir := t.TempDir()
+		if _, err := library.Open(dir, "").Put(bytes.NewReader(data), name); err != nil {
+			t.Errorf("%q: %v", name, err)
+			continue
+		}
+		if got, _ := os.ReadDir(dir); len(got) != 1 || got[0].Name() != want {
+			t.Errorf("%q became %v, want %q", name, got, want)
+		}
+	}
+	dir := t.TempDir()
+	var bad library.BadBook
+	if _, err := library.Open(dir, "").Put(strings.NewReader("no"), "a.epub"); !errors.As(err, &bad) {
+		t.Errorf("a bad book: %v", err)
+	}
+	if left, _ := os.ReadDir(dir); len(left) != 0 {
+		t.Errorf("a bad book left %v", left)
 	}
 }

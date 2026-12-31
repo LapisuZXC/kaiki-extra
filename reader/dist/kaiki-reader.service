@@ -11,9 +11,11 @@ StateDirectory=kaiki-reader
 StateDirectoryMode=0700
 MemoryMax=512M
 # A book is foreign input. The server only reads the home, writes its own state
-# and opens no connection: the page's text goes out through the browser alone.
+# and the books folder, for files dropped on its page, and opens no connection:
+# the page's text goes out through the browser alone.
 ProtectSystem=strict
 ProtectHome=read-only
+ReadWritePaths=-%h/Books
 NoNewPrivileges=yes
 RestrictAddressFamilies=AF_UNIX
 RestrictNamespaces=yes
