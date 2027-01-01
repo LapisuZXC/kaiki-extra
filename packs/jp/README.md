@@ -110,13 +110,14 @@ one of the two binds.
 - **Language menu.** Once fcitx5 runs, `kaiki lang` and the bar's language
   button list Mozc next to your keyboard layouts. Other layouts stay in
   Hyprland's `kb_layout`; the pack does not set it.
-- **Chromium and Electron apps** running natively on Wayland take input
-  from fcitx5 only with `--enable-wayland-ime` (see
-  [Using Fcitx 5 on Wayland](https://fcitx-im.org/wiki/Using_Fcitx_5_on_Wayland));
-  the pack does not change their flags.
+- **Chromium and Electron apps** running natively on Wayland take input from
+  fcitx5 with no flags (tried with Chromium 159 and Electron 43 on Hyprland).
+  An app that bundles an older version may still need `--enable-wayland-ime`
+  (see [Using Fcitx 5 on Wayland](https://fcitx-im.org/wiki/Using_Fcitx_5_on_Wayland)).
 - **Log out and in** after applying: the environment variables and the fcitx5
   autostart take effect at session start.
-- The fcitx5 candidate window is not themed yet.
+- **The candidate window of fcitx5** has the colors, corners and font of the
+  KaikiDE theme from the release after 0.7.0 on.
 
 ## Removing it
 
