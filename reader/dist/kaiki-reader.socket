@@ -1,5 +1,8 @@
 [Unit]
 Description=Address of the KaikiDE light novel reader
+# The login screen runs a user manager too (sddm). It would hold the address for
+# some seconds after the login, and the one of the user would fail.
+ConditionUser=!@system
 
 [Socket]
 ListenStream=127.0.0.1:4747

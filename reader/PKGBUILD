@@ -2,7 +2,7 @@
 # Builds the checkout it lies in: cd reader && makepkg -si
 pkgname=kaiki-reader
 pkgver=0.5.0
-pkgrel=1
+pkgrel=2
 pkgdesc='Light novel reader for learners of Japanese: EPUB in Firefox, in the colours of KaikiDE'
 arch=('x86_64' 'aarch64')
 url='https://github.com/LapisuZXC/kaiki-extra'
@@ -29,7 +29,7 @@ package() {
   install -Dm755 "$srcdir/kaiki-reader" "$pkgdir/usr/bin/kaiki-reader"
   local units="$pkgdir/usr/lib/systemd/user"
   install -Dm644 -t "$units" dist/kaiki-reader.service dist/kaiki-reader.socket dist/kaiki-reader-ipv6.socket
-  # On for every user, as gnupg does it: a socket costs nothing until it is asked.
+  # On for every user but those of the system, as gnupg does it: a socket costs nothing until it is asked.
   install -d "$units/sockets.target.wants"
   ln -s ../kaiki-reader.socket ../kaiki-reader-ipv6.socket "$units/sockets.target.wants/"
   install -Dm644 -t "$pkgdir/usr/share/applications" dist/kaiki-reader.desktop
