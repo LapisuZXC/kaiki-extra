@@ -4,6 +4,8 @@ Documentation=https://github.com/LapisuZXC/kaiki-extra/tree/main/reader
 # localhost is both addresses to a browser: one that we leave free, another user
 # could take. Apart from the other socket, so a machine without IPv6 still reads.
 ConditionPathExists=/proc/net/if_inet6
+# Not for the login screen, see the other socket.
+ConditionUser=!@system
 
 [Socket]
 ListenStream=[::1]:4747

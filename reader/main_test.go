@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -63,6 +64,20 @@ func TestLinesInSight(t *testing.T) {
 		}
 		if got := inSight(w, all, []byte(monitors)); got != c.want {
 			t.Errorf("%s: in sight %v", name, got)
+		}
+	}
+}
+
+// The login screen has a user manager of its own. A socket that it opens as well
+// is taken when the user's manager asks for it.
+func TestTheLoginScreenDoesNotTakeTheAddress(t *testing.T) {
+	for _, unit := range []string{"dist/kaiki-reader.socket", "dist/kaiki-reader-ipv6.socket"} {
+		raw, err := os.ReadFile(unit)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(string(raw), "\nConditionUser=!@system\n") {
+			t.Errorf("%s opens for the users of the system too", unit)
 		}
 	}
 }
