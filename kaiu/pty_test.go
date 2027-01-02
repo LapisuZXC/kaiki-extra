@@ -63,7 +63,7 @@ func start(t *testing.T, listen bool) *terminal {
 	if err != nil {
 		t.Fatal(err)
 	}
-	c.cmd = exec.Command(exe, "--eye=on", "--every=1")
+	c.cmd = exec.Command(exe, "--eye=on", "--after=0")
 	c.cmd.Env = []string{"KAIU_TEST_RUN=1", "HOME=" + t.TempDir(), "PATH="} // no KaikiDE
 	c.cmd.Stdin, c.cmd.Stdout, c.cmd.Stderr = pts, pts, pts
 	c.cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true, Setctty: true}

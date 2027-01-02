@@ -1,8 +1,8 @@
 # kaiu
 
 怪雨, strange rain: a screen for your terminal in the manner of `cmatrix`. Short,
-odd phrases fall in columns. Every few minutes an eye shows where they pass;
-mostly it stays a glimpse, at times it opens whole and crumbles.
+odd phrases fall in columns. After a while they leave an eye behind, sign by
+sign, and it stays.
 
 ```sh
 kaiu
@@ -15,7 +15,7 @@ Any key ends it.
 | `--eye on\|off\|theme` | The eye |
 | `--phrases on\|off\|theme` | Phrases, or random characters |
 | `--lang en\|ru` | Language of the phrases; by default that of your system, English if it has none here |
-| `--every SECONDS` | Time between two eyes, about; 150 by default |
+| `--after SECONDS` | When the eye begins to come; 20 by default |
 | `--speed N` | Tempo; 1 by default |
 
 With [KaikiDE](https://github.com/LapisuZXC/KaikiDE) the rain has the colours of
@@ -26,7 +26,7 @@ Yomi does. Without KaikiDE they are on, in the colours of Yomi.
 The same names in `~/.config/kaiu/config.json` set your own defaults:
 
 ```json
-{"eye": "on", "phrases": "theme", "every": 60}
+{"eye": "on", "phrases": "theme", "after": 60}
 ```
 
 The eye needs a window of 80×24 or more, and a terminal with 24-bit colour.

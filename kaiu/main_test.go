@@ -15,7 +15,7 @@ import (
 func TestLoad(t *testing.T) {
 	file := filepath.Join(t.TempDir(), "config.json")
 	c, err := load(file, nil)
-	if err != nil || c != (config{"theme", "theme", "", 150, 1}) {
+	if err != nil || c != (config{"theme", "theme", "", 20, 1}) {
 		t.Errorf("without a file: %+v, %v", c, err)
 	}
 	write := func(s string) {
@@ -23,9 +23,9 @@ func TestLoad(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	write(`{"eye":"on","every":60,"lang":"en"}`)
-	c, err = load(file, []string{"--every=20", "--phrases", "off"})
-	if err != nil || c != (config{"on", "off", "en", 20, 1}) {
+	write(`{"eye":"on","after":60,"lang":"en"}`)
+	c, err = load(file, []string{"--after=7", "--phrases", "off"})
+	if err != nil || c != (config{"on", "off", "en", 7, 1}) {
 		t.Errorf("flags over the file over the defaults: %+v, %v", c, err)
 	}
 	for _, bad := range []string{`{`, `{"eyes":"on"}`, `{"eye":"yes"}`, `{"speed":0}`, `{"lang":"xx"}`, `{"eye":"on"}} junk`} {
@@ -38,7 +38,7 @@ func TestLoad(t *testing.T) {
 		t.Errorf("--help with a broken file: %v", err)
 	}
 	write(`{}`)
-	for _, bad := range []string{"--eye=1", "--lang=../ru", "--every=0", "--every=NaN", "--speed=-1", "--what", "x"} {
+	for _, bad := range []string{"--eye=1", "--lang=../ru", "--after=-1", "--after=NaN", "--every=5", "--speed=-1", "--what", "x"} {
 		if _, err := load(file, []string{bad}); !errors.Is(err, errUsage) {
 			t.Errorf("%s: %v", bad, err)
 		}
@@ -49,7 +49,7 @@ func TestLoad(t *testing.T) {
 }
 
 func TestOptions(t *testing.T) {
-	c := config{Eye: "theme", Phrases: "theme", Every: 1, Speed: 1}
+	c := config{Eye: "theme", Phrases: "theme", After: 1, Speed: 1}
 	plain := theme.Yomi
 	plain.Oddities = false
 	if o := c.options(theme.Yomi, "ru_RU.UTF-8"); !o.Eye || o.Phrases[0] != words.In("ru")[0] {

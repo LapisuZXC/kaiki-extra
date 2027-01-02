@@ -1,5 +1,5 @@
 // Command kaiu (怪雨, strange rain) lets phrases fall in a terminal, in the
-// colours of KaikiDE. At times an eye shows in the rain.
+// colours of KaikiDE. After a while it leaves an eye behind.
 package main
 
 import (
@@ -33,12 +33,12 @@ Strange rain in the terminal. Any key ends it.
   --eye on|off|theme      an eye in the rain
   --phrases on|off|theme  phrases instead of random characters
   --lang LANG             language of the phrases: %s (default: the locale)
-  --every SECONDS         time between two eyes, about (default 150)
+  --after SECONDS         when the eye comes (default 20)
   --speed N               tempo (default 1)
 
 "theme" is the default: on when the active theme of KaikiDE allows oddities.
 The same names in ~/.config/kaiu/config.json set other defaults:
-  {"eye": "on", "lang": "en", "every": 60}
+  {"eye": "on", "lang": "en", "after": 60}
 `
 
 var errUsage = errors.New("usage")
@@ -48,7 +48,7 @@ type config struct {
 	Eye     string  `json:"eye"`
 	Phrases string  `json:"phrases"`
 	Lang    string  `json:"lang"`
-	Every   float64 `json:"every"`
+	After   float64 `json:"after"`
 	Speed   float64 `json:"speed"`
 }
 
@@ -61,15 +61,15 @@ func (c config) check() error {
 	if c.Lang != "" && !slices.Contains(words.Langs(), c.Lang) {
 		return fmt.Errorf("no phrases in %q, only in: %s", c.Lang, strings.Join(words.Langs(), ", "))
 	}
-	if !(c.Every >= 1) || !(c.Speed >= .1 && c.Speed <= 10) {
-		return errors.New("every is at least 1, speed from 0.1 to 10")
+	if !(c.After >= 0) || !(c.Speed >= .1 && c.Speed <= 10) {
+		return errors.New("after is at least 0, speed from 0.1 to 10")
 	}
 	return nil
 }
 
 // load reads the file over the defaults and the flags over the file.
 func load(file string, args []string) (config, error) {
-	c := config{Eye: "theme", Phrases: "theme", Every: 150, Speed: 1}
+	c := config{Eye: "theme", Phrases: "theme", After: 20, Speed: 1}
 	alone := c
 	if err := alone.flags(args); err != nil { // before the file, which may be broken
 		return c, err
@@ -102,7 +102,7 @@ func (c *config) flags(args []string) error {
 	f.StringVar(&c.Eye, "eye", c.Eye, "")
 	f.StringVar(&c.Phrases, "phrases", c.Phrases, "")
 	f.StringVar(&c.Lang, "lang", c.Lang, "")
-	f.Float64Var(&c.Every, "every", c.Every, "")
+	f.Float64Var(&c.After, "after", c.After, "")
 	f.Float64Var(&c.Speed, "speed", c.Speed, "")
 	err := f.Parse(args)
 	if err == nil && f.NArg() > 0 {
@@ -129,7 +129,7 @@ func locale(env func(string) string) string {
 
 func (c config) options(t theme.Theme, locale string) rain.Options {
 	on := func(s string) bool { return s == "on" || s == "theme" && t.Oddities }
-	o := rain.Options{Eye: on(c.Eye), Every: c.Every}
+	o := rain.Options{Eye: on(c.Eye), After: c.After}
 	if on(c.Phrases) {
 		if c.Lang != "" {
 			locale = c.Lang

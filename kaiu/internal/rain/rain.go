@@ -1,5 +1,5 @@
-// Package rain is the scene: phrases fall in columns, and at times an eye
-// shows where they pass.
+// Package rain is the scene: phrases fall in columns, and after a while they
+// leave an eye behind, which stays.
 package rain
 
 import (
@@ -31,24 +31,9 @@ const hold, fade = 1.8, 2.4
 // The far layer is dimmer than any phrase of the near one.
 const far = .36
 
-// Seconds of each part of the eye's visit.
-const (
-	glimpseToDevelop = 6.5
-	glimpseToEnd     = 11
-	develop          = 2.6
-	held             = 4.5
-	fall             = 3.6
-)
-
-type phase int
-
-const (
-	noEye phase = iota
-	glimpsed
-	developing
-	holding
-	falling
-)
+// The eye comes column by column: each starts within so many seconds, and goes
+// down so many rows a second.
+const spread, slowest, fastest = 7.0, 7.0, 12.0
 
 // column is one drop: a head that goes down and the letters it leaves.
 type column struct {
@@ -57,14 +42,13 @@ type column struct {
 	light       float64
 	text        []rune // by row, 0 is a gap
 	said        []int  // phrases, by index
-	inEye       bool   // shows only the eye, not letters
 }
 
 // Options are the choices of the user.
 type Options struct {
 	Phrases []words.Phrase // none: random characters
 	Eye     bool
-	Every   float64 // seconds between two eyes, about
+	After   float64 // seconds until the eye comes
 }
 
 // World is the state of the scene.
@@ -76,19 +60,14 @@ type World struct {
 	said       map[int]bool // whose continuation comes next
 
 	eye        [][]rune
-	eyeY, eyeX int // eyeX counts pairs of columns
-	phase      phase
-	since      float64 // seconds in this phase
-	whole      bool    // this eye shows itself whole
-	wait       float64 // until the next eye
-	dim        float64
+	eyeY, eyeX int     // eyeX counts pairs of columns
+	since      float64 // seconds since the eye began to come; negative before that
 }
 
 // New makes an empty sky.
 func New(opt Options, rows, cols int, rng *rand.Rand) *World {
-	w := &World{opt: opt, rng: rng, said: map[int]bool{}}
+	w := &World{opt: opt, rng: rng, said: map[int]bool{}, since: -opt.After}
 	w.Resize(rows, cols)
-	w.rest()
 	return w
 }
 
@@ -96,15 +75,12 @@ func New(opt Options, rows, cols int, rng *rand.Rand) *World {
 // go, but not change: columns know them by their number.
 func (w *World) Change(opt Options) {
 	w.opt = opt
-	if !opt.Eye {
-		w.phase = noEye
-	}
 }
 
-// Resize starts anew in another size.
+// Resize starts the rain anew in another size. An eye that is there stays.
 func (w *World) Resize(rows, cols int) {
 	w.rows, w.cols = rows, cols
-	w.columns, w.phase, w.eye, w.dim = nil, noEye, nil, 1
+	w.columns, w.eye = nil, nil
 	for text := range strings.SplitSeq(strings.TrimRight(eyesText, "\n"), "\n=\n") {
 		var eye [][]rune
 		width := 0
@@ -119,19 +95,6 @@ func (w *World) Resize(rows, cols int) {
 	}
 }
 
-// ShowEye lets the eye come now, whole or as a glimpse, if it is allowed and
-// has room.
-func (w *World) ShowEye(whole bool) {
-	if w.opt.Eye && w.eye != nil && w.phase == noEye {
-		w.phase, w.since, w.whole = glimpsed, 0, whole
-	}
-}
-
-func (w *World) rest() {
-	w.phase, w.since = noEye, 0
-	w.wait = w.opt.Every * (.8 + .4*w.rng.Float64())
-}
-
 // Step moves the scene on by dt seconds.
 func (w *World) Step(dt float64) {
 	// At most one column comes in a step, so a long one would thin the rain.
@@ -144,16 +107,10 @@ func (w *World) Step(dt float64) {
 
 func (w *World) step(dt float64) {
 	w.moveColumns(dt)
-	w.moveEye(dt)
-	light := 1.0
-	if w.phase != noEye {
-		light = .6
-	}
-	w.dim += (light - w.dim) * min(dt*1.5, 1)
+	w.since += dt
 }
 
 func (w *World) moveColumns(dt float64) {
-	words, inEye := 0, 0
 	keep := w.columns[:0]
 	for _, c := range w.columns {
 		c.head += c.speed * dt
@@ -161,59 +118,32 @@ func (w *World) moveColumns(dt float64) {
 			continue
 		}
 		keep = append(keep, c)
-		if c.inEye {
-			inEye++
-		} else {
-			words++
-		}
 	}
 	w.columns = keep
 	// As many as leave come back: an even rain, not a wave after each other.
 	life := float64(w.rows)/9.5 + hold + fade
 	most := max(float64(w.cols)/5, 1)
-	if float64(words) < most && w.rng.Float64() < dt*3*most/life {
+	if float64(len(w.columns)) < most && w.rng.Float64() < dt*3*most/life {
 		w.addColumn()
-	}
-	if w.phase == glimpsed && w.since < 6 && inEye < w.cols/9 && w.rng.Float64() < dt*float64(w.cols)/16 {
-		w.addInEye()
 	}
 }
 
-// free says that a column has gap columns of its kind free around it.
-func (w *World) free(x, gap int, inEye bool) bool {
+// free says that nothing falls right beside a column.
+func (w *World) free(x int) bool {
 	for _, c := range w.columns {
-		if c.inEye == inEye && c.x-x < gap && x-c.x < gap {
+		if c.x-x < 3 && x-c.x < 3 {
 			return false
 		}
 	}
 	return true
 }
 
-func (w *World) newColumn(x int) *column {
-	return &column{x: x, head: -1, speed: 7 + 5*w.rng.Float64(), text: make([]rune, w.rows)}
-}
-
-func (w *World) addInEye() {
-	x := 2 * (w.eyeX + w.rng.IntN(len(w.eye[0])))
-	if !w.free(x, 2, true) {
-		return
-	}
-	c := w.newColumn(x)
-	c.inEye = true
-	for y := range c.text {
-		if (y/9+x)%3 != 0 { // broken, as phrases are by their gaps
-			c.text[y] = ' '
-		}
-	}
-	w.columns = append(w.columns, c)
-}
-
 func (w *World) addColumn() {
 	x := w.rng.IntN(w.cols)
-	if !w.free(x, 3, false) {
+	if !w.free(x) {
 		return
 	}
-	c := w.newColumn(x)
+	c := &column{x: x, head: -1, speed: 7 + 5*w.rng.Float64(), text: make([]rune, w.rows)}
 	c.light = []float64{.7, .85, 1}[w.rng.IntN(3)]
 	if len(w.opt.Phrases) == 0 {
 		for y := w.rng.IntN(min(6, w.rows)); y < w.rows; y++ {
@@ -288,51 +218,18 @@ func (w *World) pick(taken map[int]bool, room int) (int, []rune) {
 	return -1, nil
 }
 
-func (w *World) moveEye(dt float64) {
-	w.since += dt
-	next := func(p phase) { w.phase, w.since = p, 0 }
-	switch w.phase {
-	case noEye:
-		if w.wait -= dt; w.wait <= 0 {
-			w.rest()
-			w.ShowEye(w.rng.IntN(3) == 0)
-		}
-	case glimpsed:
-		if w.whole && w.since > glimpseToDevelop {
-			next(developing)
-		} else if w.since > glimpseToEnd {
-			w.rest()
-		}
-	case developing:
-		if w.since > develop {
-			next(holding)
-		}
-	case holding:
-		if w.since > held {
-			next(falling)
-		}
-	case falling:
-		if w.since > fall {
-			w.rest()
-		}
-	}
-}
-
 // Draw fills the grid, which has the size of the world.
 func (w *World) Draw(g *screen.Grid, t theme.Theme) {
 	for i := range g.Cells {
 		g.Cells[i] = screen.Cell{Rune: ' ', Fg: t.Back, Bg: t.Back}
 	}
-	wet := w.drawColumns(g, t)
-	if w.phase != noEye {
-		w.drawEye(g, t, wet)
+	w.drawColumns(g, t)
+	if w.opt.Eye {
+		w.drawEye(g, t)
 	}
 }
 
-// drawColumns returns how lit every pair of columns is by what fell there.
-func (w *World) drawColumns(g *screen.Grid, t theme.Theme) []float64 {
-	half := w.cols/2 + 1
-	wet := make([]float64, w.rows*half)
+func (w *World) drawColumns(g *screen.Grid, t theme.Theme) {
 	for _, c := range w.columns {
 		for y := 0; y < w.rows && float64(y) <= c.head; y++ {
 			if c.text[y] == 0 {
@@ -343,70 +240,33 @@ func (w *World) drawColumns(g *screen.Grid, t theme.Theme) []float64 {
 			if lit <= 0 {
 				continue
 			}
-			p := &wet[y*half+c.x/2]
-			*p = max(*p, lit)
-			if c.inEye {
-				continue
-			}
 			colour, light := t.Rain, c.light*lit
 			if age < .13 {
 				colour, light = t.Head, max(c.light, .7)
 			}
-			*g.At(y, c.x) = screen.Cell{Rune: c.text[y], Fg: mix(t.Back, colour, light*w.dim), Bg: t.Back}
+			*g.At(y, c.x) = screen.Cell{Rune: c.text[y], Fg: mix(t.Back, colour, light), Bg: t.Back}
 		}
 	}
-	return wet
 }
 
-func (w *World) drawEye(g *screen.Grid, t theme.Theme, wet []float64) {
-	put := func(y, x int, r rune, light, back float64) {
-		bg := mix(t.Back, t.Eye, back)
-		*g.At(y, x) = screen.Cell{Rune: r, Fg: mix(bg, t.Eye, light), Bg: bg, Bold: true}
-		*g.At(y, x+1) = screen.Cell{Bg: bg}
-	}
-	type sign struct {
-		y, x  int
-		r     rune
-		light float64
-	}
-	var loose []sign
-	height := float64(len(w.eye))
+// drawEye draws as much of the eye as has come. What has come never changes.
+func (w *World) drawEye(g *screen.Grid, t theme.Theme) {
+	back := mix(t.Back, t.Eye, .2)
 	for ey, line := range w.eye {
 		for ex, mark := range line {
-			y, x := w.eyeY+ey, 2*(w.eyeX+ex)
-			if mark == ' ' {
+			speed := slowest + (fastest-slowest)*noise(3, ex)
+			if mark == ' ' || w.since < spread*noise(7, ex)+float64(w.eyeY+ey)/speed {
 				continue
 			}
-			blank := screen.Cell{Rune: ' ', Fg: t.Back, Bg: t.Back}
-			*g.At(y, x), *g.At(y, x+1) = blank, blank
+			y, x := w.eyeY+ey, 2*(w.eyeX+ex)
 			if mark != '#' {
+				blank := screen.Cell{Rune: ' ', Fg: t.Back, Bg: t.Back}
+				*g.At(y, x), *g.At(y, x+1) = blank, blank
 				continue
 			}
 			r := signs[int(noise(ey, ex)*float64(len(signs)))]
-			lit := wet[y*(w.cols/2+1)+x/2]
-			down := float64(ey) / height
-			switch w.phase {
-			case developing: // from the top, each column at its own pace
-				if w.since/2.2*1.3-.15 > down+.3*(noise(7, ex)-.5) {
-					lit = 1
-				}
-			case holding:
-				lit = 1
-			case falling: // from the bottom
-				lit = 1
-				if s := w.since - (1-down)*1.5 - .35*noise(ex, ey); s > 0 {
-					loose = append(loose, sign{y + int(s*3+s*s*18), x, r, .9 - s*.5})
-					lit = 0
-				}
-			}
-			if lit > 0 {
-				put(y, x, r, lit, .2*lit)
-			}
-		}
-	}
-	for _, s := range loose {
-		if s.y < w.rows && s.light > 0 && !g.At(s.y, s.x).Bold {
-			put(s.y, s.x, s.r, s.light, 0)
+			*g.At(y, x) = screen.Cell{Rune: r, Fg: t.Eye, Bg: back, Bold: true}
+			*g.At(y, x+1) = screen.Cell{Bg: back}
 		}
 	}
 }

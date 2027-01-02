@@ -1,9 +1,9 @@
 # Maintainer: LapisuZXC
 # Builds the checkout it lies in: cd kaiu && makepkg -si
 pkgname=kaiu
-pkgver=0.1.0
+pkgver=0.2.0
 pkgrel=1
-pkgdesc='Strange rain in the terminal: phrases fall, and at times an eye shows in them'
+pkgdesc='Strange rain in the terminal: phrases fall and leave an eye behind'
 arch=('x86_64' 'aarch64')
 url='https://github.com/LapisuZXC/kaiki-extra'
 license=('MIT')
