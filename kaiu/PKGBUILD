@@ -1,0 +1,31 @@
+# Maintainer: LapisuZXC
+# Builds the checkout it lies in: cd kaiu && makepkg -si
+pkgname=kaiu
+pkgver=0.1.0
+pkgrel=1
+pkgdesc='Strange rain in the terminal: phrases fall, and at times an eye shows in them'
+arch=('x86_64' 'aarch64')
+url='https://github.com/LapisuZXC/kaiki-extra'
+license=('MIT')
+depends=('noto-fonts-cjk')
+optdepends=('kaiki-de: the colours of the active theme')
+makedepends=('go')
+options=('!debug')
+
+build() {
+  cd "$startdir"
+  # Not /tmp: it may be small, or closed to programs.
+  GOTMPDIR="$srcdir" CGO_ENABLED=0 go build -trimpath -buildvcs=false -buildmode=exe -ldflags='-s -w' -o "$srcdir/kaiu" .
+}
+
+check() {
+  cd "$startdir"
+  # Not ./...: makepkg keeps a closed folder in here.
+  GOTMPDIR="$srcdir" CGO_ENABLED=0 go test . ./internal/...
+}
+
+package() {
+  cd "$startdir"
+  install -Dm755 "$srcdir/kaiu" "$pkgdir/usr/bin/kaiu"
+  install -Dm644 -t "$pkgdir/usr/share/licenses/kaiu" LICENSE
+}
