@@ -51,68 +51,61 @@ func equal(a, b map[[2]int]rune) bool {
 	return true
 }
 
-func TestHeldEyeIsOneDrawing(t *testing.T) {
+// The eye comes once, sign by sign, and stays: it is the same drawing in every
+// language, and nothing that has come goes away or changes.
+func TestEyeComesAndStays(t *testing.T) {
 	var eyes []map[[2]int]rune
 	for i, lang := range []string{"ru", "en"} {
-		w := world(rain.Options{Phrases: words.In(lang), Eye: true, Every: 1e9}, 54, 192, uint64(i))
-		run(w, 5)
-		w.ShowEye(true)
-		run(w, 10) // 6.5 of a glimpse and 2.6 of developing
-		eyes = append(eyes, eyeOf(w, 54, 192))
-		run(w, 2)
-		eyes = append(eyes, eyeOf(w, 54, 192))
-	}
-	if len(eyes[0]) < 500 {
-		t.Fatalf("only %d signs: the eye is not there", len(eyes[0]))
-	}
-	for i, e := range eyes[1:] {
-		if !equal(eyes[0], e) {
-			t.Errorf("eye %d differs: it must not change with time or language", i+1)
+		w := world(rain.Options{Phrases: words.In(lang), Eye: true, After: 5}, 54, 192, uint64(i))
+		run(w, 4.9)
+		if n := len(eyeOf(w, 54, 192)); n > 0 {
+			t.Errorf("%s: %d signs before its time", lang, n)
 		}
-	}
-}
-
-func TestEyeComesAndGoes(t *testing.T) {
-	w := world(rain.Options{Phrases: words.In("en"), Eye: true, Every: 20}, 24, 80, 1)
-	seen, left := false, false
-	for range 120 {
-		run(w, 1)
-		n := len(eyeOf(w, 24, 80))
-		seen = seen || n > 0
-		left = left || seen && n == 0
-	}
-	if !seen || !left {
-		t.Errorf("in two minutes the eye came: %v, went: %v", seen, left)
-	}
-}
-
-// An eye left to itself: some open whole, and a whole one falls apart.
-func TestWholeEyeFalls(t *testing.T) {
-	w := world(rain.Options{Eye: true, Every: 1e9}, 54, 192, 8)
-	w.ShowEye(true)
-	run(w, 11)
-	whole := eyeOf(w, 54, 192)
-	w = world(rain.Options{Eye: true, Every: 5}, 54, 192, 9)
-	came, fell := 0, false
-	before := false
-	for range 600 {
-		run(w, .5)
-		now := eyeOf(w, 54, 192)
-		held := equal(now, whole)
-		if held && !before {
-			came++
-		}
-		before = held
-		outside := 0
-		for k := range now {
-			if _, ok := whole[k]; !ok {
-				outside++
+		last, grew := map[[2]int]rune{}, 0
+		for range 75 {
+			run(w, .2)
+			now := eyeOf(w, 54, 192)
+			for k, r := range last {
+				if now[k] != r {
+					t.Fatalf("%s: the sign at %v went away", lang, k)
+				}
 			}
+			if len(now) > len(last) {
+				grew++
+			}
+			last = now
 		}
-		fell = fell || outside > 50
+		if grew < 20 {
+			t.Errorf("%s: the eye came in %d steps, not little by little", lang, grew)
+		}
+		run(w, 600)
+		if !equal(last, eyeOf(w, 54, 192)) {
+			t.Errorf("%s: after ten minutes it is another eye", lang)
+		}
+		eyes = append(eyes, last)
 	}
-	if came < 2 || !fell {
-		t.Errorf("in five minutes the eye was whole %d times, fell apart: %v", came, fell)
+	if len(eyes[0]) < 500 || !equal(eyes[0], eyes[1]) {
+		t.Errorf("%d signs in Russian, %d in English", len(eyes[0]), len(eyes[1]))
+	}
+}
+
+func TestEyeStaysAfterResizeAndThemes(t *testing.T) {
+	opt := rain.Options{Eye: true, After: 1}
+	w := world(opt, 54, 192, 1)
+	run(w, 20)
+	whole := eyeOf(w, 54, 192)
+	w.Resize(24, 80)
+	if len(eyeOf(w, 24, 80)) < 200 {
+		t.Error("a smaller window lost the eye")
+	}
+	w.Resize(54, 192)
+	w.Change(rain.Options{})
+	if len(eyeOf(w, 54, 192)) > 0 {
+		t.Error("the theme forbids oddities, and the eye stays")
+	}
+	w.Change(opt)
+	if !equal(whole, eyeOf(w, 54, 192)) {
+		t.Error("it does not come back with the theme")
 	}
 }
 
@@ -120,10 +113,10 @@ func TestChangeKeepsPhrasesApart(t *testing.T) {
 	all := words.In("ru")
 	g := screen.NewGrid(54, 192)
 	for seed := range uint64(40) {
-		opt := rain.Options{Phrases: all, Every: 1e9}
+		opt := rain.Options{Phrases: all, After: 1e9}
 		w := world(opt, 54, 192, seed)
 		run(w, 8)
-		w.Change(rain.Options{Every: 1e9})
+		w.Change(rain.Options{After: 1e9})
 		w.Change(opt)
 		for range 24 {
 			run(w, .25)
@@ -144,7 +137,7 @@ func TestChangeKeepsPhrasesApart(t *testing.T) {
 
 func TestTempoKeepsTheRainDense(t *testing.T) {
 	count := func(step float64) (n int) {
-		w := world(rain.Options{Phrases: words.In("ru"), Every: 1e9}, 54, 192, 10)
+		w := world(rain.Options{Phrases: words.In("ru"), After: 1e9}, 54, 192, 10)
 		g := screen.NewGrid(54, 192)
 		for i := range int(120 / step) {
 			w.Step(step)
@@ -164,26 +157,11 @@ func TestTempoKeepsTheRainDense(t *testing.T) {
 	}
 }
 
-func TestNoEye(t *testing.T) {
-	for name, c := range map[string]struct {
-		eye        bool
-		rows, cols int
-	}{"switched off": {false, 54, 192}, "no room": {true, 20, 80}} {
-		w := world(rain.Options{Phrases: words.In("en"), Eye: c.eye, Every: 2}, c.rows, c.cols, 2)
-		w.ShowEye(true)
-		for range 60 {
-			run(w, .5)
-			if len(eyeOf(w, c.rows, c.cols)) > 0 {
-				t.Fatalf("%s: there is an eye", name)
-			}
-		}
-	}
-	w := world(rain.Options{Eye: true, Every: 1e9}, 54, 192, 3)
-	w.ShowEye(true)
-	run(w, 10)
-	w.Change(rain.Options{Every: 1e9})
-	if len(eyeOf(w, 54, 192)) > 0 {
-		t.Error("the theme forbids oddities, and the eye stays")
+func TestNoRoomNoEye(t *testing.T) {
+	w := world(rain.Options{Phrases: words.In("en"), Eye: true}, 20, 80, 2)
+	run(w, 30)
+	if len(eyeOf(w, 20, 80)) > 0 {
+		t.Error("there is an eye")
 	}
 }
 
@@ -209,7 +187,7 @@ func TestBrightPhrasesDoNotRepeat(t *testing.T) {
 	var w *rain.World
 	for i := range 960 {
 		if i%240 == 0 {
-			w = world(rain.Options{Phrases: all, Every: 1e9}, 54, 192, uint64(i))
+			w = world(rain.Options{Phrases: all, After: 1e9}, 54, 192, uint64(i))
 		}
 		run(w, .25)
 		w.Draw(g, theme.Yomi)
@@ -236,7 +214,7 @@ func TestBrightPhrasesDoNotRepeat(t *testing.T) {
 
 func TestNextIsSaidLater(t *testing.T) {
 	for seed := range uint64(30) {
-		w := world(rain.Options{Phrases: []words.Phrase{{Text: "abc", Next: "xyz"}}, Every: 1e9}, 24, 10, seed)
+		w := world(rain.Options{Phrases: []words.Phrase{{Text: "abc", Next: "xyz"}}, After: 1e9}, 24, 10, seed)
 		g := screen.NewGrid(24, 10)
 		var order []string
 		for range 600 {
@@ -257,7 +235,7 @@ func TestNextIsSaidLater(t *testing.T) {
 }
 
 func TestRainIsEven(t *testing.T) {
-	w := world(rain.Options{Phrases: words.In("ru"), Every: 1e9}, 54, 192, 6)
+	w := world(rain.Options{Phrases: words.In("ru"), After: 1e9}, 54, 192, 6)
 	g := screen.NewGrid(54, 192)
 	run(w, 15)
 	least, most := 1<<30, 0
@@ -281,12 +259,9 @@ func TestRainIsEven(t *testing.T) {
 func TestEverySize(t *testing.T) {
 	for _, s := range [][2]int{{1, 1}, {1, 2}, {2, 1}, {3, 200}, {8, 30}, {10, 41}, {22, 80}, {24, 81}, {100, 20}, {54, 193}, {90, 400}} {
 		for _, phrases := range [][]words.Phrase{words.In("ru"), nil} {
-			w := world(rain.Options{Phrases: phrases, Eye: true, Every: 1}, s[0], s[1], 7)
+			w := world(rain.Options{Phrases: phrases, Eye: true, After: 5}, s[0], s[1], 7)
 			g, letters := screen.NewGrid(s[0], s[1]), 0
-			for i := range 200 {
-				if i == 20 {
-					w.ShowEye(true)
-				}
+			for range 200 {
 				run(w, .2)
 				w.Draw(g, theme.Yomi)
 				for y := range g.Rows {
