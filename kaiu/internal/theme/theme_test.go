@@ -33,6 +33,14 @@ func TestParse(t *testing.T) {
 	}
 }
 
+// socketPath is relative: the address of a socket holds about 100 bytes, and
+// the folder of a build may be deeper than that.
+func socketPath(t *testing.T) string {
+	t.Helper()
+	t.Chdir(t.TempDir())
+	return "k.sock"
+}
+
 func TestCurrentDoesNotWaitForever(t *testing.T) {
 	dir := t.TempDir()
 	// A child that keeps the output open after its parent was killed.
@@ -52,7 +60,7 @@ func TestCurrentDoesNotWaitForever(t *testing.T) {
 }
 
 func TestWatchLeaves(t *testing.T) {
-	socket := filepath.Join(t.TempDir(), "k.sock")
+	socket := socketPath(t)
 	l, err := net.Listen("unix", socket)
 	if err != nil {
 		t.Fatal(err)
@@ -77,7 +85,7 @@ func TestWatchLeaves(t *testing.T) {
 }
 
 func TestWatchReadsAgainAfterAFailure(t *testing.T) {
-	socket := filepath.Join(t.TempDir(), "k.sock")
+	socket := socketPath(t)
 	l, err := net.Listen("unix", socket)
 	if err != nil {
 		t.Fatal(err)
@@ -107,7 +115,7 @@ func TestWatchReadsAgainAfterAFailure(t *testing.T) {
 }
 
 func TestWatch(t *testing.T) {
-	socket := filepath.Join(t.TempDir(), "k.sock")
+	socket := socketPath(t)
 	l, err := net.Listen("unix", socket)
 	if err != nil {
 		t.Fatal(err)
