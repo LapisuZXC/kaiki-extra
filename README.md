@@ -25,12 +25,14 @@ prints the plan. A config directory that already holds your own files is skipped
 ## Programs
 
 A pack carries no programs, so ours are packages of their own, built from this
-checkout with `makepkg`. `install.sh` does that.
+checkout with `makepkg`. `install.sh` does that for the programs of
+a pack; `kaiu` belongs to none: `makepkg -si` in its folder.
 
 | Program | What it does |
 |---|---|
 | [kaiki-ocr](ocr/README.md) | The Japanese text of a picture, without furigana and without a network |
 | [kaiki-reader](reader/README.md) | Light novels (`.epub`) in Firefox, with Jiten Reader and the colours of the theme |
+| [kaiu](kaiu/README.md) | Strange rain in the terminal: odd phrases fall, and at times an eye shows in them |
 
 ## Dependencies
 
